@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:sqflite_sqlcipher/sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite_sqlcipher/sqflite.dart' as sqlcipher;
 
 import '../crypto/keystore_service.dart';
 
@@ -11,6 +13,8 @@ class DatabaseService {
   Database? _db;
 
   DatabaseService({required this.keystore});
+
+  bool get _isDesktop => Platform.isLinux || Platform.isWindows;
 
   Future<Database> get db async {
     if (_db != null) return _db!;
@@ -21,13 +25,29 @@ class DatabaseService {
   Future<Database> _open() async {
     final dir = await getApplicationDocumentsDirectory();
     final path = p.join(dir.path, 'shadowchat.db');
+
+    if (_isDesktop) {
+      sqfliteFfiInit();
+      final factory = databaseFactoryFfi;
+      return factory.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 2,
+          onCreate: (db, v) async => _createSchema(db),
+          onUpgrade: (db, oldV, newV) async {
+            if (oldV < 2) await _createSchema(db);
+          },
+        ),
+      );
+    }
+
     var pw = await keystore.read('db_password');
     if (pw == null) {
       final bytes = List<int>.generate(32, (i) => (i * 37 + 13) % 256);
       pw = base64Encode(bytes);
       await keystore.write('db_password', pw);
     }
-    final database = await openDatabase(
+    final database = await sqlcipher.openDatabase(
       path,
       password: pw,
       version: 2,

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
@@ -44,6 +46,14 @@ class _QrScanScreenState extends State<QrScanScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (Platform.isLinux || Platform.isWindows) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Quét QR')),
+        body: const Center(
+          child: Text('Quét QR không hỗ trợ trên nền tảng này.\nVui lòng dùng Android/iOS/macOS/Web.'),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Quét QR')),
       body: MobileScanner(onDetect: _onDetect),
