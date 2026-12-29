@@ -11,6 +11,7 @@ import 'services/contact_service.dart';
 import 'services/identity_service.dart';
 import 'qr/qr_pairing_service.dart';
 import 'services/session_service.dart';
+import 'services/locale_controller.dart';
 import 'storage/database_service.dart';
 
 void main() async {
@@ -31,6 +32,7 @@ void main() async {
     qr: qr,
   );
   final backup = BackupService(crypto);
+  final localeController = LocaleController();
 
   runApp(
     MultiProvider(
@@ -45,6 +47,7 @@ void main() async {
         Provider.value(value: qr),
         Provider.value(value: session),
         Provider.value(value: backup),
+        ChangeNotifierProvider.value(value: localeController),
       ],
       child: const ShadowChatApp(),
     ),

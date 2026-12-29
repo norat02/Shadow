@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:provider/provider.dart';
+
+import 'l10n/app_localizations.dart';
+import 'services/locale_controller.dart';
 import 'theme.dart';
 import 'ui/screens/chat_list_screen.dart';
 import 'ui/screens/chat_screen.dart';
@@ -14,10 +19,23 @@ class ShadowChatApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final locale = context.watch<LocaleController>().locale;
     return MaterialApp(
       title: 'ShadowChat Zero MAX',
       debugShowCheckedModeBanner: false,
       theme: ShadowTheme.dark(),
+      locale: locale,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [
+        Locale('en'),
+        Locale('vi'),
+        Locale('zh'),
+      ],
       initialRoute: '/',
       routes: {
         '/': (_) => const SplashScreen(),
