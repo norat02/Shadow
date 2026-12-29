@@ -1,0 +1,4 @@
+// Application-level settings for the Runner target.
+PRODUCT_NAME = d1211b25b896ac51184d459e
+PRODUCT_BUNDLE_IDENTIFIER = com.shadowchat.d1211b25b896ac51184d459e
+PRODUCT_COPYRIGHT = Copyright © 2026 com.shadowchat. All rights reserved.
