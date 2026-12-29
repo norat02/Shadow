@@ -1,0 +1,143 @@
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Chinese (`zh`).
+class AppLocalizationsZh extends AppLocalizations {
+  AppLocalizationsZh([String locale = 'zh']) : super(locale);
+
+  @override
+  String get appTitle => 'ShadowChat Zero MAX';
+
+  @override
+  String get createIdentityTitle => '创建新身份。密钥存储在 Android Keystore 中。';
+
+  @override
+  String get displayNameLabel => '显示名称';
+
+  @override
+  String get createIdentityButton => '创建身份';
+
+  @override
+  String get chatListTitle => 'ShadowChat';
+
+  @override
+  String get noContacts => '暂无联系人。扫描二维码添加。';
+
+  @override
+  String get verified => '已验证';
+
+  @override
+  String get unverified => '未验证';
+
+  @override
+  String get manualConnectTitle => '手动 P2P 连接';
+
+  @override
+  String get localSdpLabel => '本地 SDP（发送给对方）：';
+
+  @override
+  String get remoteSdpLabel => '远程 SDP';
+
+  @override
+  String get remoteTypeLabel => '远程类型 (offer/answer)';
+
+  @override
+  String get remoteIceLabel => '远程 ICE 候选 JSON（可选）';
+
+  @override
+  String get close => '关闭';
+
+  @override
+  String get apply => '应用';
+
+  @override
+  String sendError(String error) {
+    return '发送失败：$error';
+  }
+
+  @override
+  String get statusDirect => 'P2P 直连';
+
+  @override
+  String get statusRelay => '经中继';
+
+  @override
+  String get statusConnecting => '连接中';
+
+  @override
+  String get statusFailed => '失败';
+
+  @override
+  String get statusDisconnected => '未连接';
+
+  @override
+  String get messageHint => '消息...';
+
+  @override
+  String get myQrTitle => '我的二维码';
+
+  @override
+  String get showQrSubtitle => '让他人扫描以添加联系人。';
+
+  @override
+  String get scanQrTitle => '扫描二维码';
+
+  @override
+  String get invalidQr => '无效的二维码';
+
+  @override
+  String addedContact(String name) {
+    return '已添加 $name';
+  }
+
+  @override
+  String get qrUnsupported => '此平台不支持扫描二维码。\n请使用 Android/iOS/macOS/Web。';
+
+  @override
+  String get securitySettingsTitle => '安全设置';
+
+  @override
+  String get keyManagement => '管理加密密钥';
+
+  @override
+  String get backupData => '备份加密数据';
+
+  @override
+  String get wipeIdentity => '清除身份（wipe）';
+
+  @override
+  String get settingsNote => '注意：信令服务器仅交换连接建立信息，不转发消息内容。默认不使用 TURN。';
+
+  @override
+  String backupSaved(String path) {
+    return '已保存：$path';
+  }
+
+  @override
+  String get keyManagementTitle => '密钥管理';
+
+  @override
+  String get conversationIdLabel => '会话 ID';
+
+  @override
+  String get rotateKey => '轮换密钥';
+
+  @override
+  String get revokeKey => '吊销密钥';
+
+  @override
+  String get rotated => '密钥已轮换';
+
+  @override
+  String get revoked => '密钥已吊销';
+
+  @override
+  String get keyInfo => '每个会话都有独立的 AES-256 密钥。轮换会创建新密钥（增加 generation）。吊销会标记旧密钥。';
+
+  @override
+  String get androidKeystoreNote => '创建新身份。密钥存储在 Android Keystore 中。';
+
+  @override
+  String get language => '语言';
+}

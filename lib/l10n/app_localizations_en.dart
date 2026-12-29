@@ -1,0 +1,143 @@
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'ShadowChat Zero MAX';
+
+  @override
+  String get createIdentityTitle => 'Create a new identity. Keys are stored in Android Keystore.';
+
+  @override
+  String get displayNameLabel => 'Display name';
+
+  @override
+  String get createIdentityButton => 'Create identity';
+
+  @override
+  String get chatListTitle => 'ShadowChat';
+
+  @override
+  String get noContacts => 'No contacts yet. Scan a QR to add.';
+
+  @override
+  String get verified => 'Verified';
+
+  @override
+  String get unverified => 'Unverified';
+
+  @override
+  String get manualConnectTitle => 'Manual P2P connect';
+
+  @override
+  String get localSdpLabel => 'Local SDP (send to peer):';
+
+  @override
+  String get remoteSdpLabel => 'Remote SDP';
+
+  @override
+  String get remoteTypeLabel => 'Remote type (offer/answer)';
+
+  @override
+  String get remoteIceLabel => 'Remote ICE candidate JSON (optional)';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get apply => 'Apply';
+
+  @override
+  String sendError(String error) {
+    return 'Send error: $error';
+  }
+
+  @override
+  String get statusDirect => 'P2P direct';
+
+  @override
+  String get statusRelay => 'Via relay';
+
+  @override
+  String get statusConnecting => 'Connecting';
+
+  @override
+  String get statusFailed => 'Failed';
+
+  @override
+  String get statusDisconnected => 'Not connected';
+
+  @override
+  String get messageHint => 'Message...';
+
+  @override
+  String get myQrTitle => 'My QR code';
+
+  @override
+  String get showQrSubtitle => 'Let others scan to add you as a contact.';
+
+  @override
+  String get scanQrTitle => 'Scan QR';
+
+  @override
+  String get invalidQr => 'Invalid QR code';
+
+  @override
+  String addedContact(String name) {
+    return 'Added $name';
+  }
+
+  @override
+  String get qrUnsupported => 'QR scan is not supported on this platform.\nPlease use Android/iOS/macOS/Web.';
+
+  @override
+  String get securitySettingsTitle => 'Security settings';
+
+  @override
+  String get keyManagement => 'Manage encryption keys';
+
+  @override
+  String get backupData => 'Backup encrypted data';
+
+  @override
+  String get wipeIdentity => 'Wipe identity';
+
+  @override
+  String get settingsNote => 'Note: the signaling server only exchanges connection setup info and does not relay message content. TURN is not used by default.';
+
+  @override
+  String backupSaved(String path) {
+    return 'Saved: $path';
+  }
+
+  @override
+  String get keyManagementTitle => 'Key management';
+
+  @override
+  String get conversationIdLabel => 'Conversation ID';
+
+  @override
+  String get rotateKey => 'Rotate key';
+
+  @override
+  String get revokeKey => 'Revoke key';
+
+  @override
+  String get rotated => 'Key rotated';
+
+  @override
+  String get revoked => 'Key revoked';
+
+  @override
+  String get keyInfo => 'Each conversation has its own AES-256 key. Rotate creates a new key (increases generation). Revoke marks the old key.';
+
+  @override
+  String get androidKeystoreNote => 'Create a new identity. Keys are stored in Android Keystore.';
+
+  @override
+  String get language => 'Language';
+}

@@ -1,0 +1,390 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_vi.dart';
+import 'app_localizations_zh.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('vi'),
+    Locale('zh')
+  ];
+
+  /// Application title
+  ///
+  /// In en, this message translates to:
+  /// **'ShadowChat Zero MAX'**
+  String get appTitle;
+
+  /// No description provided for @createIdentityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new identity. Keys are stored in Android Keystore.'**
+  String get createIdentityTitle;
+
+  /// No description provided for @displayNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Display name'**
+  String get displayNameLabel;
+
+  /// No description provided for @createIdentityButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Create identity'**
+  String get createIdentityButton;
+
+  /// No description provided for @chatListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'ShadowChat'**
+  String get chatListTitle;
+
+  /// No description provided for @noContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'No contacts yet. Scan a QR to add.'**
+  String get noContacts;
+
+  /// No description provided for @verified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get verified;
+
+  /// No description provided for @unverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Unverified'**
+  String get unverified;
+
+  /// No description provided for @manualConnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual P2P connect'**
+  String get manualConnectTitle;
+
+  /// No description provided for @localSdpLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Local SDP (send to peer):'**
+  String get localSdpLabel;
+
+  /// No description provided for @remoteSdpLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote SDP'**
+  String get remoteSdpLabel;
+
+  /// No description provided for @remoteTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote type (offer/answer)'**
+  String get remoteTypeLabel;
+
+  /// No description provided for @remoteIceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote ICE candidate JSON (optional)'**
+  String get remoteIceLabel;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @apply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get apply;
+
+  /// No description provided for @sendError.
+  ///
+  /// In en, this message translates to:
+  /// **'Send error: {error}'**
+  String sendError(String error);
+
+  /// No description provided for @statusDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'P2P direct'**
+  String get statusDirect;
+
+  /// No description provided for @statusRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Via relay'**
+  String get statusRelay;
+
+  /// No description provided for @statusConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting'**
+  String get statusConnecting;
+
+  /// No description provided for @statusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get statusFailed;
+
+  /// No description provided for @statusDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get statusDisconnected;
+
+  /// No description provided for @messageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Message...'**
+  String get messageHint;
+
+  /// No description provided for @myQrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My QR code'**
+  String get myQrTitle;
+
+  /// No description provided for @showQrSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let others scan to add you as a contact.'**
+  String get showQrSubtitle;
+
+  /// No description provided for @scanQrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR'**
+  String get scanQrTitle;
+
+  /// No description provided for @invalidQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid QR code'**
+  String get invalidQr;
+
+  /// No description provided for @addedContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {name}'**
+  String addedContact(String name);
+
+  /// No description provided for @qrUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'QR scan is not supported on this platform.\nPlease use Android/iOS/macOS/Web.'**
+  String get qrUnsupported;
+
+  /// No description provided for @securitySettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Security settings'**
+  String get securitySettingsTitle;
+
+  /// No description provided for @keyManagement.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage encryption keys'**
+  String get keyManagement;
+
+  /// No description provided for @backupData.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup encrypted data'**
+  String get backupData;
+
+  /// No description provided for @wipeIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Wipe identity'**
+  String get wipeIdentity;
+
+  /// No description provided for @settingsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note: the signaling server only exchanges connection setup info and does not relay message content. TURN is not used by default.'**
+  String get settingsNote;
+
+  /// No description provided for @backupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved: {path}'**
+  String backupSaved(String path);
+
+  /// No description provided for @keyManagementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Key management'**
+  String get keyManagementTitle;
+
+  /// No description provided for @conversationIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation ID'**
+  String get conversationIdLabel;
+
+  /// No description provided for @rotateKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate key'**
+  String get rotateKey;
+
+  /// No description provided for @revokeKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke key'**
+  String get revokeKey;
+
+  /// No description provided for @rotated.
+  ///
+  /// In en, this message translates to:
+  /// **'Key rotated'**
+  String get rotated;
+
+  /// No description provided for @revoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Key revoked'**
+  String get revoked;
+
+  /// No description provided for @keyInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Each conversation has its own AES-256 key. Rotate creates a new key (increases generation). Revoke marks the old key.'**
+  String get keyInfo;
+
+  /// No description provided for @androidKeystoreNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new identity. Keys are stored in Android Keystore.'**
+  String get androidKeystoreNote;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+}
+
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) => <String>['en', 'vi', 'zh'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+
+
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en': return AppLocalizationsEn();
+    case 'vi': return AppLocalizationsVi();
+    case 'zh': return AppLocalizationsZh();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.'
+  );
+}

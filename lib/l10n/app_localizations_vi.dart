@@ -1,0 +1,143 @@
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Vietnamese (`vi`).
+class AppLocalizationsVi extends AppLocalizations {
+  AppLocalizationsVi([String locale = 'vi']) : super(locale);
+
+  @override
+  String get appTitle => 'ShadowChat Zero MAX';
+
+  @override
+  String get createIdentityTitle => 'Tạo danh tính mới. Khóa được lưu trong Android Keystore.';
+
+  @override
+  String get displayNameLabel => 'Tên hiển thị';
+
+  @override
+  String get createIdentityButton => 'Tạo danh tính';
+
+  @override
+  String get chatListTitle => 'ShadowChat';
+
+  @override
+  String get noContacts => 'Chưa có liên hệ. Quét QR để thêm.';
+
+  @override
+  String get verified => 'Đã xác minh';
+
+  @override
+  String get unverified => 'Chưa xác minh';
+
+  @override
+  String get manualConnectTitle => 'Kết nối P2P thủ công';
+
+  @override
+  String get localSdpLabel => 'Local SDP (gửi cho đối phương):';
+
+  @override
+  String get remoteSdpLabel => 'Remote SDP';
+
+  @override
+  String get remoteTypeLabel => 'Remote type (offer/answer)';
+
+  @override
+  String get remoteIceLabel => 'Remote ICE candidate JSON (tùy chọn)';
+
+  @override
+  String get close => 'Đóng';
+
+  @override
+  String get apply => 'Áp dụng';
+
+  @override
+  String sendError(String error) {
+    return 'Gửi lỗi: $error';
+  }
+
+  @override
+  String get statusDirect => 'P2P trực tiếp';
+
+  @override
+  String get statusRelay => 'Qua relay';
+
+  @override
+  String get statusConnecting => 'Đang kết nối';
+
+  @override
+  String get statusFailed => 'Lỗi';
+
+  @override
+  String get statusDisconnected => 'Chưa kết nối';
+
+  @override
+  String get messageHint => 'Tin nhắn...';
+
+  @override
+  String get myQrTitle => 'Mã QR của tôi';
+
+  @override
+  String get showQrSubtitle => 'Cho người khác quét để thêm liên hệ.';
+
+  @override
+  String get scanQrTitle => 'Quét QR';
+
+  @override
+  String get invalidQr => 'QR không hợp lệ';
+
+  @override
+  String addedContact(String name) {
+    return 'Đã thêm $name';
+  }
+
+  @override
+  String get qrUnsupported => 'Quét QR không hỗ trợ trên nền tảng này.\nVui lòng dùng Android/iOS/macOS/Web.';
+
+  @override
+  String get securitySettingsTitle => 'Cài đặt bảo mật';
+
+  @override
+  String get keyManagement => 'Quản lý khóa mã hóa';
+
+  @override
+  String get backupData => 'Sao lưu dữ liệu đã mã hóa';
+
+  @override
+  String get wipeIdentity => 'Xóa danh tính (wipe)';
+
+  @override
+  String get settingsNote => 'Lưu ý: signaling server chỉ trao đổi thông tin thiết lập kết nối, không chuyển tiếp nội dung tin nhắn. TURN không dùng mặc định.';
+
+  @override
+  String backupSaved(String path) {
+    return 'Đã lưu: $path';
+  }
+
+  @override
+  String get keyManagementTitle => 'Quản lý khóa';
+
+  @override
+  String get conversationIdLabel => 'ID cuộc trò chuyện';
+
+  @override
+  String get rotateKey => 'Xoay khóa';
+
+  @override
+  String get revokeKey => 'Thu hồi khóa';
+
+  @override
+  String get rotated => 'Đã xoay khóa';
+
+  @override
+  String get revoked => 'Đã thu hồi khóa';
+
+  @override
+  String get keyInfo => 'Mỗi cuộc trò chuyện có khóa AES-256 riêng. Xoay khóa tạo khóa mới (tăng generation). Thu hồi đánh dấu khóa cũ.';
+
+  @override
+  String get androidKeystoreNote => 'Tạo danh tính mới. Khóa được lưu trong Android Keystore.';
+
+  @override
+  String get language => 'Ngôn ngữ';
+}
