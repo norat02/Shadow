@@ -50,7 +50,19 @@ shadowchat_zero_max/
 - QR scanning uses mobile_scanner (Android/iOS/macOS/Web). On Linux/Windows, QR scan screen shows a notice.
 - On Linux/Windows, history DB uses plain SQLite (no SQLCipher) in this version.
 
-## 3c. Download from git
+## 3c. Download pre-built binaries
+
+Pre-built binaries are published as GitHub Releases:
+https://github.com/norat02/Shadow/releases
+
+- Android: `app-release.apk` (ARM64)
+- Windows: `shadowchat_zero_max.exe` (zip)
+- macOS: `shadowchat_zero_max.app` (zip)
+
+Builds are produced by GitHub Actions (`.github/workflows/build.yml`).
+You can also trigger a build manually from the Actions tab.
+
+## 3d. Download from git
 
 ```bash
 git clone https://github.com/norat02/Shadow.git
@@ -59,7 +71,7 @@ flutter pub get
 bash scripts/patch_plugins.sh
 ```
 
-## 3d. Regenerate platform scaffolding (iOS/macOS)
+## 3e. Regenerate platform scaffolding (iOS/macOS)
 
 The repository omits environment-specific files (Xcode `project.pbxproj`, `Generated.xcconfig`,
 `flutter_export_environment.sh`) so the tree stays portable. After cloning, regenerate them with:
