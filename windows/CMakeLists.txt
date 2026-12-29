@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.14)
-project(d1211b25b896ac51184d459e LANGUAGES CXX)
+project(shadowchat_zero_max LANGUAGES CXX)
 
 set(BINARY_NAME "shadowchat_zero_max")
 

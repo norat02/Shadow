@@ -1,7 +1,6 @@
 cmake_minimum_required(VERSION 3.14)
-project(runner LANGUAGES CXX)
 
-add_executable(shadowchat_zero_max WIN32
+add_executable(${BINARY_NAME} WIN32
   "flutter_window.cpp"
   "main.cpp"
   "utils.cpp"
@@ -11,13 +10,18 @@ add_executable(shadowchat_zero_max WIN32
   "runner.exe.manifest"
 )
 
-apply_standard_settings(shadowchat_zero_max)
+apply_standard_settings(${BINARY_NAME})
 
-target_compile_definitions(shadowchat_zero_max PRIVATE "FLUTTER_VERSION=\"1.0.0\"")
-target_compile_definitions(shadowchat_zero_max PRIVATE "NOMINMAX")
+target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION=\"${FLUTTER_VERSION}\"")
+target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_MAJOR=${FLUTTER_VERSION_MAJOR}")
+target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_MINOR=${FLUTTER_VERSION_MINOR}")
+target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_PATCH=${FLUTTER_VERSION_PATCH}")
+target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_BUILD=${FLUTTER_VERSION_BUILD}")
 
-target_link_libraries(shadowchat_zero_max PRIVATE flutter flutter_wrapper_app)
-target_link_libraries(shadowchat_zero_max PRIVATE "dwmapi.lib")
-target_include_directories(shadowchat_zero_max PRIVATE "${CMAKE_SOURCE_DIR}")
+target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 
-add_dependencies(shadowchat_zero_max flutter_assemble)
+target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
+target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib")
+target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
+
+add_dependencies(${BINARY_NAME} flutter_assemble)
