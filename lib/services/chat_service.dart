@@ -1,0 +1,76 @@
+import 'package:sqflite/sqflite.dart';
+
+import '../models/conversation.dart';
+import '../models/message.dart';
+import '../storage/database_service.dart';
+
+class ChatService {
+  final DatabaseService db;
+  ChatService(this.db);
+
+  Future<void> upsertConversation(Conversation c) async {
+    final d = await db.db;
+    await d.insert('conversations', c.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<List<Conversation>> conversations() async {
+    final d = await db.db;
+    final rows = await d.query('conversations', orderBy: 'last_message_at DESC');
+    return rows.map(Conversation.fromMap).toList();
+  }
+
+  Future<Conversation?> getConversation(String id) async {
+    final d = await db.db;
+    final rows = await d.query('conversations', where: 'id = ?', whereArgs: [id]);
+    if (rows.isEmpty) return null;
+    return Conversation.fromMap(rows.first);
+  }
+
+  Future<void> deleteConversation(String id) async {
+    final d = await db.db;
+    await d.delete('messages', where: 'conversation_id = ?', whereArgs: [id]);
+    await d.delete('conversations', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<void> insertMessage(Message m) async {
+    final d = await db.db;
+    await d.insert('messages', m.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<List<Message>> messagesFor(String conversationId, {int limit = 200}) async {
+    final d = await db.db;
+    final rows = await d.query(
+      'messages',
+      where: 'conversation_id = ?',
+      whereArgs: [conversationId],
+      orderBy: 'created_at ASC',
+      limit: limit,
+    );
+    return rows.map(Message.fromMap).toList();
+  }
+
+  Future<void> updateStatus(String messageId, MessageStatus status) async {
+    final d = await db.db;
+    await d.update('messages', {'status': status.name},
+        where: 'id = ?', whereArgs: [messageId]);
+  }
+
+  Future<int> nextCounter(String conversationId) async {
+    final d = await db.db;
+    final rows = await d.rawQuery(
+        'SELECT MAX(nonce_counter) as m FROM messages WHERE conversation_id = ?',
+        [conversationId]);
+    final m = rows.first['m'];
+    return (m == null ? 0 : (m as int)) + 1;
+  }
+
+  Future<bool> isReplay(String conversationId, int counter) async {
+    final d = await db.db;
+    final rows = await d.query('messages',
+        where: 'conversation_id = ? AND nonce_counter >= ?',
+        whereArgs: [conversationId, counter]);
+    return rows.isNotEmpty;
+  }
+}
