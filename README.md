@@ -18,6 +18,10 @@ shadowchat_zero_max/
 │   ├── services/          # Identity, Contact, Chat, Session, Backup
 │   └── ui/screens/        # Splash, Login, ChatList, Chat, QrShow, QrScan, Settings, Keys
 ├── android/               # Android config, manifest, Kotlin
+├── ios/                   # iOS scaffolding
+├── linux/                 # Linux scaffolding
+├── macos/                 # macOS scaffolding
+├── windows/               # Windows scaffolding
 ├── scripts/patch_plugins.sh
 ├── tools/signaling_server.js
 └── pubspec.yaml
@@ -29,14 +33,26 @@ shadowchat_zero_max/
 - Android SDK 35, build-tools 35.0.0, platform-tools
 - JDK 17
 - Target device: Android 15 (POCO F5, ARM64)
+- For iOS/macOS: Xcode
+- For Linux: cmake, GTK 3, ninja
+- For Windows: Visual Studio 2022 with C++ workload
 
 ## 3. Install steps
 
-1. Install Flutter and Android SDK.
+1. Install Flutter and platform tooling.
 2. Clone/copy project.
 3. Run `flutter pub get`.
 4. Patch plugins: `bash scripts/patch_plugins.sh`.
 5. (Optional) Run signaling server: `node tools/signaling_server.js`.
+
+## 3b. Supported platforms
+
+- Android (primary target, ARM64 APK).
+- iOS, macOS (via Flutter; requires Xcode).
+- Linux, Windows (via Flutter; desktop SQLite fallback, QR scan limited).
+- QR scanning uses mobile_scanner (Android/iOS/macOS/Web). On Linux/Windows, QR scan screen shows a notice.
+- On Linux/Windows, history DB uses plain SQLite (no SQLCipher) in this version.
+- If platform folders are missing after clone, run `flutter create .` to regenerate scaffolding.
 
 ## 4. Build APK (Release, ARM64)
 
@@ -74,7 +90,7 @@ Note: Direct P2P is only claimed after `RTCPeerConnectionStateConnected` AND dat
 - E2EE with AES-256-GCM per conversation.
 - X25519 key agreement, Ed25519 identity signatures.
 - Android Keystore-backed key storage (flutter_secure_storage).
-- Encrypted SQLite history (SQLCipher).
+- Encrypted SQLite history (SQLCipher) on mobile/macOS.
 - Replay protection via per-conversation monotonic counter.
 - Message signatures over (conversationId || counter || ciphertext).
 - No message content in logs.
@@ -89,6 +105,7 @@ Note: Direct P2P is only claimed after `RTCPeerConnectionStateConnected` AND dat
 - Relay detection uses ICE candidate string inspection; robust path classification may need additional checks.
 - Backup key derivation uses a simple passphrase hash, not PBKDF2/Argon2.
 - Signaling server is optional and must be hosted by the user.
+- Desktop (Linux/Windows) uses plain SQLite instead of SQLCipher.
 
 ## 9. Security assessment
 
