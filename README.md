@@ -15,8 +15,9 @@ shadowchat_zero_max/
 │   ├── storage/           # DatabaseService (SQLCipher), repositories
 │   ├── webrtc/            # PeerConnectionManager, IceConfig, SignalingService
 │   ├── qr/                # QrPairingService
-│   ├── services/          # Identity, Contact, Chat, Session, Backup
+│   ├── services/          # Identity, Contact, Chat, Session, Backup, RustService
 │   └── ui/screens/        # Splash, Login, ChatList, Chat, QrShow, QrScan, Settings, Keys
+├── rust/                  # Rust native module (flutter_rust_bridge)
 ├── android/               # Android config, manifest, Kotlin
 ├── ios/                   # iOS platform scaffolding
 ├── macos/                 # macOS platform scaffolding
@@ -32,15 +33,20 @@ shadowchat_zero_max/
 - Flutter stable (tested with 3.24.5), Dart 3.5.4
 - Android SDK 35, build-tools 35.0.0, platform-tools
 - JDK 17
+- Rust toolchain (rustup) + cargo
+- flutter_rust_bridge_codegen (cargo install)
 - Target device: Android 15 (POCO F5, ARM64)
 
 ## 3. Install steps
 
 1. Install Flutter and Android SDK.
-2. Clone/copy project.
-3. Run `flutter pub get`.
-4. Patch plugins: `bash scripts/patch_plugins.sh`.
-5. (Optional) Run signaling server: `node tools/signaling_server.js`.
+2. Install Rust: `curl https://sh.rustup.rs -sSf | sh`
+3. Install codegen: `cargo install flutter_rust_bridge_codegen`
+4. Clone/copy project.
+5. Run `flutter pub get`.
+6. Patch plugins: `bash scripts/patch_plugins.sh`.
+7. Generate Rust bindings: `flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml`
+8. (Optional) Run signaling server: `node tools/signaling_server.js`.
 
 ## 3b. Supported platforms
 
@@ -69,6 +75,7 @@ git clone https://github.com/norat02/Shadow.git
 cd Shadow
 flutter pub get
 bash scripts/patch_plugins.sh
+flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml
 ```
 
 ## 3e. Regenerate platform scaffolding (iOS/macOS)
@@ -135,6 +142,7 @@ Note: Direct P2P is only claimed after `RTCPeerConnectionStateConnected` AND dat
 - Relay detection uses ICE candidate string inspection; robust path classification may need additional checks.
 - Backup key derivation uses a simple passphrase hash, not PBKDF2/Argon2.
 - Signaling server is optional and must be hosted by the user.
+- Rust native module: only hash/encode helpers are implemented so far; crypto (AES/X25519/Ed25519) and WebRTC optimizations are planned.
 
 ## 9. Security assessment
 
