@@ -12,10 +12,19 @@ import 'services/identity_service.dart';
 import 'qr/qr_pairing_service.dart';
 import 'services/session_service.dart';
 import 'services/locale_controller.dart';
+import 'services/rust_service.dart';
 import 'storage/database_service.dart';
+import 'frb_generated.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await RustLib.init();
+  } catch (e) {
+    // Native Rust library not available on this platform/build; continue without it.
+    // ignore: avoid_print
+    print('RustLib init skipped: $e');
+  }
   final keystore = KeystoreService();
   final crypto = CryptoService();
   final keyManager = KeyManager(crypto: crypto, keystore: keystore);
@@ -33,6 +42,7 @@ void main() async {
   );
   final backup = BackupService(crypto);
   final localeController = LocaleController();
+  final rust = RustService();
 
   runApp(
     MultiProvider(
@@ -48,6 +58,7 @@ void main() async {
         Provider.value(value: session),
         Provider.value(value: backup),
         ChangeNotifierProvider.value(value: localeController),
+        Provider.value(value: rust),
       ],
       child: const ShadowChatApp(),
     ),
