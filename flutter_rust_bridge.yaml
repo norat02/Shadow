@@ -1,0 +1,5 @@
+rust_root: rust/
+rust_input: crate::api
+rust_output: rust/src/frb_generated.rs
+dart_output: lib/
+dart_entrypoint_class_name: RustLib
