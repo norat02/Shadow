@@ -1,0 +1,35 @@
+class Conversation {
+  final String id;
+  final String contactId;
+  final String? lastMessagePreview;
+  final DateTime? lastMessageAt;
+  final int unreadCount;
+  final bool isPinned;
+
+  const Conversation({
+    required this.id,
+    required this.contactId,
+    this.lastMessagePreview,
+    this.lastMessageAt,
+    this.unreadCount = 0,
+    this.isPinned = false,
+  });
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'contact_id': contactId,
+        'last_message_at': lastMessageAt?.millisecondsSinceEpoch,
+        'unread_count': unreadCount,
+        'is_pinned': isPinned ? 1 : 0,
+      };
+
+  factory Conversation.fromMap(Map<String, dynamic> m) => Conversation(
+        id: m['id'] as String,
+        contactId: m['contact_id'] as String,
+        lastMessageAt: m['last_message_at'] != null
+            ? DateTime.fromMillisecondsSinceEpoch(m['last_message_at'] as int)
+            : null,
+        unreadCount: (m['unread_count'] as int?) ?? 0,
+        isPinned: (m['is_pinned'] as int?) == 1,
+      );
+}

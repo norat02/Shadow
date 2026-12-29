@@ -1,0 +1,94 @@
+enum MessageStatus { pending, sent, delivered, read, failed }
+enum MessageType { text, image, video, file, voice }
+
+class Message {
+  final String id;
+  final String conversationId;
+  final String senderId;
+  final String recipientId;
+  final MessageType type;
+  final String? text;
+  final String? attachmentPath;
+  final String? attachmentName;
+  final int? attachmentSize;
+  final DateTime createdAt;
+  final DateTime? deliveredAt;
+  final MessageStatus status;
+  final int nonceCounter;
+  final String? signature;
+
+  const Message({
+    required this.id,
+    required this.conversationId,
+    required this.senderId,
+    required this.recipientId,
+    required this.type,
+    this.text,
+    this.attachmentPath,
+    this.attachmentName,
+    this.attachmentSize,
+    required this.createdAt,
+    this.deliveredAt,
+    this.status = MessageStatus.pending,
+    required this.nonceCounter,
+    this.signature,
+  });
+
+  Message copyWith({
+    MessageStatus? status,
+    DateTime? deliveredAt,
+    String? attachmentPath,
+  }) =>
+      Message(
+        id: id,
+        conversationId: conversationId,
+        senderId: senderId,
+        recipientId: recipientId,
+        type: type,
+        text: text,
+        attachmentPath: attachmentPath ?? this.attachmentPath,
+        attachmentName: attachmentName,
+        attachmentSize: attachmentSize,
+        createdAt: createdAt,
+        deliveredAt: deliveredAt ?? this.deliveredAt,
+        status: status ?? this.status,
+        nonceCounter: nonceCounter,
+        signature: signature,
+      );
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'conversation_id': conversationId,
+        'sender_id': senderId,
+        'recipient_id': recipientId,
+        'type': type.name,
+        'text': text,
+        'attachment_path': attachmentPath,
+        'attachment_name': attachmentName,
+        'attachment_size': attachmentSize,
+        'created_at': createdAt.millisecondsSinceEpoch,
+        'delivered_at': deliveredAt?.millisecondsSinceEpoch,
+        'status': status.name,
+        'nonce_counter': nonceCounter,
+        'signature': signature,
+      };
+
+  factory Message.fromMap(Map<String, dynamic> m) => Message(
+        id: m['id'] as String,
+        conversationId: m['conversation_id'] as String,
+        senderId: m['sender_id'] as String,
+        recipientId: m['recipient_id'] as String,
+        type: MessageType.values.firstWhere((e) => e.name == m['type']),
+        text: m['text'] as String?,
+        attachmentPath: m['attachment_path'] as String?,
+        attachmentName: m['attachment_name'] as String?,
+        attachmentSize: m['attachment_size'] as int?,
+        createdAt: DateTime.fromMillisecondsSinceEpoch(m['created_at'] as int),
+        deliveredAt: m['delivered_at'] != null
+            ? DateTime.fromMillisecondsSinceEpoch(m['delivered_at'] as int)
+            : null,
+        status: MessageStatus.values.firstWhere((e) => e.name == m['status']),
+        nonceCounter: m['nonce_counter'] as int,
+        signature: m['signature'] as String?,
+      );
+}
