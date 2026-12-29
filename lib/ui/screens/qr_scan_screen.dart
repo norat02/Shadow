@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/app_localizations.dart';
+
 import '../../qr/qr_pairing_service.dart';
 import '../../services/contact_service.dart';
 import '../../crypto/key_manager.dart';
@@ -25,11 +27,12 @@ class _QrScanScreenState extends State<QrScanScreen> {
     final qr = context.read<QrPairingService>();
     final contact = qr.decodeIdentity(code);
     if (contact == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('QR không hợp lệ')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).invalidQr)));
       _handled = false;
       return;
     }
     await context.read<ContactService>().upsert(contact);
+    // derive conversation key from peer x25519
     final km = context.read<KeyManager>();
     final convId = 'conv_${contact.id}';
     await km.deriveConversationKeyFromPeer(
@@ -39,7 +42,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
     if (mounted) {
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Đã thêm ${contact.displayName}')),
+        SnackBar(content: Text(AppLocalizations.of(context).addedContact(contact.displayName))),
       );
     }
   }
@@ -48,14 +51,14 @@ class _QrScanScreenState extends State<QrScanScreen> {
   Widget build(BuildContext context) {
     if (Platform.isLinux || Platform.isWindows) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Quét QR')),
-        body: const Center(
-          child: Text('Quét QR không hỗ trợ trên nền tảng này.\nVui lòng dùng Android/iOS/macOS/Web.'),
+        appBar: AppBar(title: Text(AppLocalizations.of(context).scanQrTitle)),
+        body: Center(
+          child: Text(AppLocalizations.of(context).qrUnsupported),
         ),
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Quét QR')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).scanQrTitle)),
       body: MobileScanner(onDetect: _onDetect),
     );
   }

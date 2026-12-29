@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../services/identity_service.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -38,19 +39,19 @@ class _LoginScreenState extends State<LoginScreen> {
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              const Text('Tạo danh tính mới. Khóa được lưu trong Android Keystore.',
+              Text(AppLocalizations.of(context).createIdentityTitle,
                   textAlign: TextAlign.center),
               const SizedBox(height: 32),
               TextField(
                 controller: _name,
-                decoration: const InputDecoration(labelText: 'Tên hiển thị'),
+                decoration: InputDecoration(labelText: AppLocalizations.of(context).displayNameLabel),
               ),
               const SizedBox(height: 24),
               ElevatedButton(
                 onPressed: _busy ? null : _create,
                 child: _busy
                     ? const CircularProgressIndicator()
-                    : const Text('Tạo danh tính'),
+                    : Text(AppLocalizations.of(context).createIdentityButton),
               ),
             ],
           ),

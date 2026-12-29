@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../models/contact.dart';
 import '../../models/conversation.dart';
 import '../../services/chat_service.dart';
@@ -46,7 +47,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ShadowChat'),
+        title: Text(AppLocalizations.of(context).chatListTitle),
         actions: [
           IconButton(
             icon: const Icon(Icons.qr_code),
@@ -65,7 +66,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: _contacts.isEmpty
-            ? const Center(child: Text('Chưa có liên hệ. Quét QR để thêm.'))
+            ? Center(child: Text(AppLocalizations.of(context).noContacts))
             : ListView.builder(
                 itemCount: _contacts.length,
                 itemBuilder: (ctx, i) {
@@ -73,7 +74,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   return ListTile(
                     leading: CircleAvatar(child: Text(c.displayName.isNotEmpty ? c.displayName[0] : '?')),
                     title: Text(c.displayName),
-                    subtitle: Text(c.verified ? 'Đã xác minh' : 'Chưa xác minh'),
+                    subtitle: Text(c.verified ? AppLocalizations.of(context).verified : AppLocalizations.of(context).unverified),
                     onTap: () => _openChat(c),
                   );
                 },

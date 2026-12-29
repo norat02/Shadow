@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../models/contact.dart';
 import '../../models/message.dart';
 import '../../services/chat_service.dart';
@@ -64,32 +65,33 @@ class _ChatScreenState extends State<ChatScreen> {
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Kết nối P2P thủ công'),
+        title: Text(AppLocalizations.of(context).manualConnectTitle),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Local SDP (gửi cho đối phương):'),
+              Text(AppLocalizations.of(context).localSdpLabel),
               SelectableText(session.localDescription?.sdp ?? 'chưa có'),
               const SizedBox(height: 12),
-              TextField(controller: remoteCtrl, decoration: const InputDecoration(labelText: 'Remote SDP')),
-              TextField(controller: typeCtrl, decoration: const InputDecoration(labelText: 'Remote type (offer/answer)')),
-              TextField(controller: iceCtrl, decoration: const InputDecoration(labelText: 'Remote ICE candidate JSON (optional)')),
+              TextField(controller: remoteCtrl, decoration: InputDecoration(labelText: AppLocalizations.of(context).remoteSdpLabel)),
+              TextField(controller: typeCtrl, decoration: InputDecoration(labelText: AppLocalizations.of(context).remoteTypeLabel)),
+              TextField(controller: iceCtrl, decoration: InputDecoration(labelText: AppLocalizations.of(context).remoteIceLabel)),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Đóng')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(context).close)),
           ElevatedButton(
             onPressed: () async {
               await session.handleRemoteDescription(remoteCtrl.text, typeCtrl.text.trim());
               if (iceCtrl.text.trim().isNotEmpty) {
                 try {
+                  // ignore: avoid_dynamic_calls
                 } catch (_) {}
               }
               if (ctx.mounted) Navigator.pop(ctx);
             },
-            child: const Text('Áp dụng'),
+            child: Text(AppLocalizations.of(context).apply),
           ),
         ],
       ),
@@ -105,7 +107,7 @@ class _ChatScreenState extends State<ChatScreen> {
       final msg = await session.sendText(conversationId: conversationId, text: text);
       setState(() => _msgs = [..._msgs, msg]);
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gửi lỗi: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).sendError(e.toString()))));
     }
   }
 
@@ -145,23 +147,23 @@ class _ChatScreenState extends State<ChatScreen> {
     Color color;
     switch (_state) {
       case P2PState.connectedDirect:
-        label = 'P2P trực tiếp';
+        label = AppLocalizations.of(context).statusDirect;
         color = Colors.green;
         break;
       case P2PState.connectedRelay:
-        label = 'Qua relay';
+        label = AppLocalizations.of(context).statusRelay;
         color = Colors.orange;
         break;
       case P2PState.connecting:
-        label = 'Đang kết nối';
+        label = AppLocalizations.of(context).statusConnecting;
         color = Colors.blue;
         break;
       case P2PState.failed:
-        label = 'Lỗi';
+        label = AppLocalizations.of(context).statusFailed;
         color = Colors.red;
         break;
       default:
-        label = 'Chưa kết nối';
+        label = AppLocalizations.of(context).statusDisconnected;
         color = Colors.grey;
     }
     return Chip(
@@ -195,7 +197,7 @@ class _ChatScreenState extends State<ChatScreen> {
             Expanded(
               child: TextField(
                 controller: _input,
-                decoration: const InputDecoration(hintText: 'Tin nhắn...'),
+                decoration: InputDecoration(hintText: AppLocalizations.of(context).messageHint),
               ),
             ),
             IconButton(icon: const Icon(Icons.send), onPressed: _send),

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../services/backup_service.dart';
 import '../../services/identity_service.dart';
+import '../../services/locale_controller.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -10,41 +12,66 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Cài đặt bảo mật')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).securitySettingsTitle)),
       body: ListView(
         children: [
           ListTile(
             leading: const Icon(Icons.vpn_key),
-            title: const Text('Quản lý khóa mã hóa'),
+            title: Text(AppLocalizations.of(context).keyManagement),
             onTap: () => Navigator.pushNamed(context, '/keys'),
           ),
           ListTile(
             leading: const Icon(Icons.backup),
-            title: const Text('Sao lưu dữ liệu đã mã hóa'),
+            title: Text(AppLocalizations.of(context).backupData),
             onTap: () async {
               final backup = context.read<BackupService>();
               final path = await backup.exportEncrypted('shadowchat-backup', 'change-me');
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Đã lưu: $path')),
+                  SnackBar(content: Text(AppLocalizations.of(context).backupSaved(path))),
                 );
               }
             },
           ),
           ListTile(
             leading: const Icon(Icons.delete_forever),
-            title: const Text('Xóa danh tính (wipe)'),
+            title: Text(AppLocalizations.of(context).wipeIdentity),
             textColor: Colors.red,
             onTap: () async {
               await context.read<IdentityService>().wipe();
               if (context.mounted) Navigator.pushReplacementNamed(context, '/login');
             },
           ),
-          const Padding(
+          ListTile(
+            leading: const Icon(Icons.language),
+            title: Text(AppLocalizations.of(context).language),
+            subtitle: Text(context.watch<LocaleController>().locale?.languageCode ?? 'system'),
+            onTap: () async {
+              final ctrl = context.read<LocaleController>();
+              final chosen = await showDialog<String>(
+                context: context,
+                builder: (ctx) => SimpleDialog(
+                  title: Text(AppLocalizations.of(ctx).language),
+                  children: [
+                    SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'system'), child: const Text('System')),
+                    SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'en'), child: const Text('English')),
+                    SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'vi'), child: const Text('Tiếng Việt')),
+                    SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'zh'), child: const Text('中文')),
+                  ],
+                ),
+              );
+              if (chosen == null) return;
+              if (chosen == 'system') {
+                ctrl.setLocale(null);
+              } else {
+                ctrl.setLocale(Locale(chosen));
+              }
+            },
+          ),
+          Padding(
             padding: EdgeInsets.all(16),
             child: Text(
-              'Lưu ý: signaling server chỉ trao đổi thông tin thiết lập kết nối, '
-              'không chuyển tiếp nội dung tin nhắn. TURN không dùng mặc định.',
+              AppLocalizations.of(context).settingsNote,
               style: TextStyle(fontSize: 12, color: Colors.grey),
             ),
           ),

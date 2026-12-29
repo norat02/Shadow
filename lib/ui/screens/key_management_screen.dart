@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../crypto/key_manager.dart';
+import '../../l10n/app_localizations.dart';
 
 class KeyManagementScreen extends StatefulWidget {
   const KeyManagementScreen({super.key});
@@ -17,7 +18,7 @@ class _KeyManagementScreenState extends State<KeyManagementScreen> {
     if (id.isEmpty) return;
     await context.read<KeyManager>().rotateConversationKey(id);
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã xoay khóa')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).rotated)));
     }
   }
 
@@ -26,34 +27,33 @@ class _KeyManagementScreenState extends State<KeyManagementScreen> {
     if (id.isEmpty) return;
     await context.read<KeyManager>().revokeConversationKey(id);
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã thu hồi khóa')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).revoked)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Quản lý khóa')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).keyManagementTitle)),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
             TextField(
               controller: _convId,
-              decoration: const InputDecoration(labelText: 'ID cuộc trò chuyện'),
+              decoration: InputDecoration(labelText: AppLocalizations.of(context).conversationIdLabel),
             ),
             const SizedBox(height: 16),
             Row(
               children: [
-                ElevatedButton(onPressed: _rotate, child: const Text('Xoay khóa')),
+                ElevatedButton(onPressed: _rotate, child: Text(AppLocalizations.of(context).rotateKey)),
                 const SizedBox(width: 12),
-                ElevatedButton(onPressed: _revoke, child: const Text('Thu hồi khóa')),
+                ElevatedButton(onPressed: _revoke, child: Text(AppLocalizations.of(context).revokeKey)),
               ],
             ),
             const SizedBox(height: 24),
-            const Text(
-              'Mỗi cuộc trò chuyện có khóa AES-256 riêng. '
-              'Xoay khóa tạo khóa mới (tăng generation). Thu hồi đánh dấu khóa cũ.',
+            Text(
+              AppLocalizations.of(context).keyInfo,
               style: TextStyle(fontSize: 12, color: Colors.grey),
             ),
           ],
