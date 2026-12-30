@@ -167,7 +167,7 @@ Tóm tắt:
 1. Tạo danh tính bot: `cd tools/bot_example && python3 gen_token.py --name "MyBot" --out bot_token.json`.
 2. Phân phối khóa công khai của bot cho người dùng (QR hoặc text).
 3. Người dùng thêm bot qua Cài đặt -> "Bot / API token" (dán token, đổi token, hoặc tạo bot mới); hoặc quét QR. Hai bên trao đổi SDP/ICE để mở kênh WebRTC.
-4. Bot gửi/nhận tin nhắn mã hóa AES-256-GCM; có thể tự thêm lệnh (/start, /help, ...) ở phòng bot.
+4. Bot gửi/nhận tin nhắn mã hóa AES-256-GCM; có thể tự thêm lệnh (/start, /help, ...) ở phía bot.
 
 Ví dụ kiểm tra crypto: `python3 bot.py --demo`.
 
