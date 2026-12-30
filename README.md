@@ -138,6 +138,7 @@ Lưu ý: P2P trực tiếp chỉ được xác nhận sau khi `RTCPeerConnection
 - App tự tạo ngẫu nhiên khóa AES-256 cho hội thoại nếu chưa có, rồi hiển thị dạng ảnh ô vuông và chuỗi hex.
 - Chat nhóm: chỉ chủ nhóm (owner) xem được mã số mã hóa. Thành viên khác thấy thông báo "Chỉ chủ nhóm mới xem được".
 - Khi mở màn hình này, app bật cờ chống chụp màn hình/quay màn hình (Android FLAG_SECURE). Cờ được tắt khi rời màn hình.
+- Cài đặt -> "Chặn chụp màn hình": bật để chặn chụp/quay màn hình cho toàn bộ ứng dụng (lưu lại sau khi khởi động lại). Chỉ áp dụng trên Android.
 
 ## 8. Giới hạn / tính năng chưa hoàn thiện
 
@@ -166,7 +167,7 @@ Tóm tắt:
 1. Tạo danh tính bot: `cd tools/bot_example && python3 gen_token.py --name "MyBot" --out bot_token.json`.
 2. Phân phối khóa công khai của bot cho người dùng (QR hoặc text).
 3. Người dùng thêm bot qua Cài đặt -> "Bot / API token" (dán token, đổi token, hoặc tạo bot mới); hoặc quét QR. Hai bên trao đổi SDP/ICE để mở kênh WebRTC.
-4. Bot gửi/nhận tin nhắn mã hóa AES-256-GCM; có thể tự thêm lệnh (/start, /help, ...) ở phía bot.
+4. Bot gửi/nhận tin nhắn mã hóa AES-256-GCM; có thể tự thêm lệnh (/start, /help, ...) ở phòng bot.
 
 Ví dụ kiểm tra crypto: `python3 bot.py --demo`.
 

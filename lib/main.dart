@@ -15,6 +15,7 @@ import 'qr/qr_pairing_service.dart';
 import 'services/session_service.dart';
 import 'services/locale_controller.dart';
 import 'services/rust_service.dart';
+import 'services/screenshot_guard.dart';
 import 'storage/database_service.dart';
 import 'frb_generated.dart';
 
@@ -50,6 +51,8 @@ void main() async {
     keys: keyManager,
     contacts: contacts,
   );
+  final screenshotGuard = ScreenshotGuard(keystore);
+  await screenshotGuard.init();
   final localeController = LocaleController();
   final rust = RustService();
 
@@ -68,6 +71,7 @@ void main() async {
         Provider.value(value: session),
         Provider.value(value: backup),
         Provider.value(value: bots),
+        Provider.value(value: screenshotGuard),
         ChangeNotifierProvider.value(value: localeController),
         Provider.value(value: rust),
       ],

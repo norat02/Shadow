@@ -5,9 +5,22 @@ import '../../l10n/app_localizations.dart';
 import '../../services/backup_service.dart';
 import '../../services/identity_service.dart';
 import '../../services/locale_controller.dart';
+import '../../services/screenshot_guard.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool _blockScreenshots = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _blockScreenshots = context.read<ScreenshotGuard>().blockAll;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,6 +32,16 @@ class SettingsScreen extends StatelessWidget {
             leading: const Icon(Icons.smart_toy),
             title: const Text('Bot / API token'),
             onTap: () => Navigator.pushNamed(context, '/bots'),
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.no_photography),
+            title: const Text('Chặn chụp màn hình'),
+            subtitle: const Text('Không cho chụp hoặc quay màn hình ứng dụng'),
+            value: _blockScreenshots,
+            onChanged: (v) async {
+              setState(() => _blockScreenshots = v);
+              await context.read<ScreenshotGuard>().setBlockAll(v);
+            },
           ),
           ListTile(
             leading: const Icon(Icons.vpn_key),

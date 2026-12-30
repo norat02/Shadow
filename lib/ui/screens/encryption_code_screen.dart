@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../crypto/key_manager.dart';
+import '../../services/screenshot_guard.dart';
 
 /// Shows the conversation's encryption code (visual grid + hex).
 /// Blocks screenshots/recording. For groups, only the owner can see it.
@@ -15,8 +15,7 @@ class EncryptionCodeScreen extends StatefulWidget {
 }
 
 class _EncryptionCodeScreenState extends State<EncryptionCodeScreen> {
-  static const _secureChannel = MethodChannel('shadowchat/secure');
-
+  ScreenshotGuard? _guard;
   String? _hex;
   List<int>? _bytes;
   String _title = '';
@@ -26,20 +25,15 @@ class _EncryptionCodeScreenState extends State<EncryptionCodeScreen> {
   @override
   void initState() {
     super.initState();
-    _setSecure(true);
+    _guard = context.read<ScreenshotGuard>();
+    _guard!.pushLock();
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   @override
   void dispose() {
-    _setSecure(false);
+    _guard?.popLock();
     super.dispose();
-  }
-
-  Future<void> _setSecure(bool on) async {
-    try {
-      await _secureChannel.invokeMethod(on ? 'on' : 'off');
-    } catch (_) {}
   }
 
   Future<void> _load() async {
