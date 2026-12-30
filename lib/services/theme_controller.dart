@@ -2,21 +2,24 @@ import 'package:flutter/material.dart';
 
 import '../crypto/keystore_service.dart';
 
-/// Stores the selected app theme (light or dark).
+/// Stores the selected app theme (system, light or dark).
 class ThemeController extends ChangeNotifier {
   ThemeController({KeystoreService? keystore}) : _keystore = keystore;
 
   static const _key = 'theme_mode';
   final KeystoreService? _keystore;
-  ThemeMode _mode = ThemeMode.dark;
+  ThemeMode _mode = ThemeMode.system;
 
   ThemeMode get mode => _mode;
-  bool get isDark => _mode == ThemeMode.dark;
 
   Future<void> load() async {
     final saved = await _keystore?.read(_key);
-    if (saved == 'light' || saved == 'dark') {
-      _mode = saved == 'light' ? ThemeMode.light : ThemeMode.dark;
+    if (saved == 'light' || saved == 'dark' || saved == 'system') {
+      _mode = saved == 'light'
+          ? ThemeMode.light
+          : saved == 'dark'
+              ? ThemeMode.dark
+              : ThemeMode.system;
       notifyListeners();
     }
   }
@@ -27,7 +30,4 @@ class ThemeController extends ChangeNotifier {
     notifyListeners();
     await _keystore?.write(_key, mode.name);
   }
-
-  Future<void> toggle() =>
-      setMode(isDark ? ThemeMode.light : ThemeMode.dark);
 }

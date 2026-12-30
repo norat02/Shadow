@@ -25,22 +25,50 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.watch<ThemeController>().isDark;
+    final themeMode = context.watch<ThemeController>().mode;
     return Scaffold(
       appBar: AppBar(title: Text(AppLocalizations.of(context).securitySettingsTitle)),
       body: ListView(
         children: [
-          SwitchListTile(
-            secondary: Icon(isDark ? Icons.dark_mode : Icons.light_mode),
-            title: const Text('Giao diện tối'),
-            subtitle: Text(
-              isDark ? 'Đang dùng giao diện tối' : 'Đang dùng giao diện sáng',
+          ListTile(
+            leading: Icon(
+              themeMode == ThemeMode.system
+                  ? Icons.brightness_auto
+                  : themeMode == ThemeMode.dark
+                      ? Icons.dark_mode
+                      : Icons.light_mode,
             ),
-            value: isDark,
-            onChanged: (v) {
-              context.read<ThemeController>().setMode(
-                    v ? ThemeMode.dark : ThemeMode.light,
-                  );
+            title: const Text('Giao diện'),
+            subtitle: Text(
+              themeMode == ThemeMode.system
+                  ? 'Theo hệ thống'
+                  : themeMode == ThemeMode.dark
+                      ? 'Tối'
+                      : 'Sáng',
+            ),
+            onTap: () async {
+              final ctrl = context.read<ThemeController>();
+              final chosen = await showDialog<ThemeMode>(
+                context: context,
+                builder: (ctx) => SimpleDialog(
+                  title: const Text('Giao diện'),
+                  children: [
+                    SimpleDialogOption(
+                      onPressed: () => Navigator.pop(ctx, ThemeMode.system),
+                      child: const Text('Theo hệ thống'),
+                    ),
+                    SimpleDialogOption(
+                      onPressed: () => Navigator.pop(ctx, ThemeMode.light),
+                      child: const Text('Sáng'),
+                    ),
+                    SimpleDialogOption(
+                      onPressed: () => Navigator.pop(ctx, ThemeMode.dark),
+                      child: const Text('Tối'),
+                    ),
+                  ],
+                ),
+              );
+              if (chosen != null) await ctrl.setMode(chosen);
             },
           ),
           ListTile(
