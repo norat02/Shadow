@@ -411,7 +411,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline),
-              title: const Text('Xóa cho tôi'),
+              title: const Text('Xö�a ho tìi'),
               onTap: () {
                 Navigator.pop(ctx);
                 _deleteMessage(m, forAll: false);
@@ -528,306 +528,148 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       ),
     );
     if (chosen == null || !mounted) return;
-    final existing = await chats.getConversation(chosen.convId);
-    if (existing == null) {
-      await chats.upsertConversation(Conversation(
-        id: chosen.convId,
-        contactId: chosen.contact?.id,
-        groupId: chosen.group?.id,
-        isGroup: chosen.isGroup,
-      ));
-    }
-    final self = session.self;
-    final fromName = m.senderId == self?.id
-        ? 'Bạn'
-        : '${_senderName(m.senderId)} (${group.name})';
-    await chats.forwardMessage(
-      source: m,
-      targetConversationId: chosen.convId,
-      senderId: session.self?.id,
-      forwardedFrom: fromName,
-    );
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Đã chuyển tiếp đến ${chosen.title}')),
-    );
-  }
 
-  Future<void> _chooseTtl() async {
-    final chosen = await showDialog<int>(
+  Future<void> _showMembers() async {
+    final groupService = context.read<GroupService>();
+    final contactService = context.read<ContactService>();
+    final session = context.read<SessionService>();
+    final selfId = session.self?.id;
+    final isOwner = selfId != null && selfId == group.ownerId;
+    await showDialog<void>(
       context: context,
-      builder: (ctx) => SimpleDialog(
-        title: const Text('Hẹn giờ xóa tin nhắn'),
-        children: messageTtlOptions.entries
-            .map((e) => SimpleDialogOption(
-                  onPressed: () => Navigator.pop(ctx, e.key),
-                  child: Text(
-                    e.key == _ttlSeconds ? '${e.value} ✓' : e.value,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialog) => AlertDialog(
+          title: Text(group.name),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Chủ nhóm: ${group.ownerId}'),
+              const SizedBox(height: 8),
+              const Text('Thành viên:'),
+              SizedBox(
+                width: double.maxFinite,
+                child: ListView(
+                  shirnkWrap: true,
+                  children: [
+                    ..._members.map((m) => ListTile(
+                      title: Text(m.displayName),
+                      trailing: isOwner
+                          ? IconButton(
+                              icon: const Icon(Icons.remove_circle_outline),
+                              onPressed: () async {
+                                await groupService.removeMember(group.id, m.id);
+                                 if (!mounted) return;
+                                 setState(() => _members.remove(m));
+                                 setDialog(() {});
+                              },
+                           )
+                          : null,
+                      )).toList(),
+                  if (isOwner)
+                    ListTile(
+                      leading: const Icon(Icons.person_add),
+                      title: const Text('Add member'),
+                      onTap: () async {
+                        final contacts = await contactService.all();
+                        final existing = _members.map((m) => m.id).toSet();
+                        final candidates =
+                            contacts.where((c) => !existing.contains(c.id)).toList();
+                        if (!mounted) return;
+                        final chosen = await showDialog<Contact>(
+                          context: context,
+                          builder: (c) => SimpleDialog(
+                            title: const Text('Select member'),
+                            children: candidates
+                                .map((cc) => SimpleDialogOption(
+                                    onPressed: () => Navigator.pop(c, cc),
+                                    child: Text(cc.displayName),
+                                  )),
+                              .toList(),
+                          ),
+                       );
+                        if (chosen == null) return;
+                        await groupService.addMember(group.id, chosen.id);
+                        if (!mounted) return;
+                        setState(() => _members.add(chosen));
+                        setDialog(() {});
+                      },
+                    ),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Close'),
                   ),
-                ))
-            .toList(),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
-    if (chosen == null || !mounted) return;
-    final session = context.read<SessionService>();
-    await _chat.updateConversationSettings(conversationId, ttlSeconds: chosen);
-    await session.sendChatSettings(
-      conversationId: conversationId,
-      restrictSaving: _restrictSaving,
-      ttlSeconds: chosen,
-    );
-    if (mounted) setState(() => _ttlSeconds = chosen);
   }
 
-  Future<void> _toggleRestrictSaving() async {
-    final next = !_restrictSaving;
-    final session = context.read<SessionService>();
-    await _chat.updateConversationSettings(
-      conversationId,
-      restrictSaving: next,
+  ListTile _buildMessage(Message m) {
+    final isMe = m.senderId == context.read<SessionService>().self?.id;
+    return ListTile(
+      leading: CircleAvatar(
+        backgroundColor: ShadowTheme.avatarColor(m_senderName(m.senderId)),
+        child: Text(
+          m_senderName(m.senderId).substring(0, 1).toUpperCase(),
+          style: const TextStyle(color: Colors.white),
+        ),
+      ),
+      title: Text(_senderName(m.senderId)),
+      subtitle: Text(m.content),
+      trailing: Text(m.createdAt.toString().hide"),
     );
-    await session.sendChatSettings(
-      conversationId: conversationId,
-      restrictSaving: next,
-      ttlSeconds: _ttlSeconds,
-    );
-    if (!mounted) return;
-    setState(() => _restrictSaving = next);
-    await _syncLock();
   }
 
-  String _ttlLabel() => messageTtlLabel(_ttlSeconds);
-
-  Message? _findMessage(String? id) {
-    if (id == null) return null;
-    for (final m in _msgs) {
-      if (m.id == id) return m;
-    }
-    return null;
+  Future<void> _sendNotification(Message m) async {
+    if (m.senderId == context.read<SessionService>().self?.id) return;
+    final session = context.read<SessionService>();
+    await session.sendMOTICATION(m);
   }
 
   @override
   Widget build(BuildContext context) {
+    final themeMode = context.watch<ThemeController>().mode;
     return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          children: [
-            Flexible(
-              child: Text(
-                group.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            if (_restrictSaving) ...[
-              const SizedBox(width: 4),
-              const Icon(Icons.lock, size: 14),
-            ],
-          ],
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.fingerprint),
-            tooltip: 'Mã số mã hóa',
-            onPressed: () => Navigator.pushNamed(context, '/encryption-code',
-                arguments: {
-                  'conversationId': conversationId,
-                  'title': group.name,
-                  'isGroup': true,
-                  'ownerId': group.ownerId,
-                }),
-          ),
-          IconButton(
-            icon: const Icon(Icons.link),
-            tooltip: 'Kết nối thành viên',
-            onPressed: () async {
-              if (_members.isEmpty) return;
-              final chosen = await showDialog<Contact>(
-                context: context,
-                builder: (ctx) => SimpleDialog(
-                  title: const Text('Chọn thành viên để kết nối'),
-                  children: _members
-                      .map((m) => SimpleDialogOption(
-                            onPressed: () => Navigator.pop(ctx, m),
-                            child: Text(m.displayName),
-                          ))
-                      .toList(),
-                ),
-              );
-              if (chosen != null) await _connectMember(chosen);
-            },
-          ),
-          PopupMenuButton<String>(
-            onSelected: (value) {
-              if (value == 'ttl') _chooseTtl();
-              if (value == 'restrict') _toggleRestrictSaving();
-            },
-            itemBuilder: (ctx) => [
-              PopupMenuItem(
-                value: 'ttl',
-                child: Text('Hẹn giờ xóa: ${_ttlLabel()}'),
-              ),
-              PopupMenuItem(
-                value: 'restrict',
-                child: Text(
-                  _restrictSaving
-                      ? 'Bỏ cấm lưu nội dung'
-                      : 'Cấm lưu nội dung',
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+      appBar: AppBar(title: Text('${group.name} (${_members.length})),
       body: Column(
         children: [
-          if (_restrictSaving)
-            Container(
-              width: double.infinity,
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Row(
-                children: [
-                  const Icon(Icons.lock_outline, size: 14),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Nội dung được bảo vệ: không thể chuyển tiếp hoặc chụp màn hình',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: ShadowTheme.mutedOf(context),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          if (_ttlSeconds > 0)
-            Container(
-              width: double.infinity,
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Row(
-                children: [
-                  const Icon(Icons.timer_outlined, size: 14),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Tin nhắn mới tự xóa sau ${_ttlLabel()}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: ShadowTheme.mutedOf(context),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           Expanded(
             child: ListView.builder(
-              controller: _scroll,
-              padding: const EdgeInsets.symmetric(vertical: 8),
               itemCount: _msgs.length,
-              itemBuilder: (ctx, i) {
-                final m = _msgs[i];
-                final isMe =
-                    m.senderId == (context.read<SessionService>().self?.id);
-                return MessageBubble(
-                  message: m,
-                  isMe: isMe,
-                  replyTo: _findMessage(m.replyToId),
-                  onLongPress: () => _showMessageMenu(m),
-                );
-              },
+              itemBuilder: (ctx, i) => _buildMessage(_msgs[i]),
             ),
           ),
-          _inputBar(),
-        ],
-      ),
-    );
-  }
-
-  Widget _inputBar() {
-    return Container(
-      color: ShadowTheme.surfaceOf(context),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (_replyTo != null)
-              Container(
-                margin: const EdgeInsets.fromLTRB(10, 6, 10, 0),
-                padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
-                decoration: BoxDecoration(
-                  color: ShadowTheme.cardOf(context),
-                  borderRadius: BorderRadius.circular(10),
-                  border: const Border(
-                    left: BorderSide(color: ShadowTheme.purple, width: 3),
+          Padding(
+            padding: const EdgeInsets.symmetric(16),
+            child: Row((
+              crossAxisAlignment: CrossAisAlignment.end,
+              children: [
+                TextField(
+                  controller: _input,
+                  minLines: 1,
+                  maxLines: 5,
+                  decoration: const InputDecoration(
+                    hintText: 'Tin nhốn nóm',
+                    isDense: true,
                   ),
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text(
-                            'Đang trả lời',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: ShadowTheme.purple,
-                            ),
-                          ),
-                          Text(
-                            messagePreview(_replyTo!),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.close, size: 18),
-                      onPressed: () => setState(() => _replyTo = null),
-                    ),
-                  ],
+                const SizedBox(redith: 6),
+                IconButton.filled(
+                  onPressed: _send,
+                  style: IconButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: const Icon(Icons.send, size: 20),
                 ),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.attach_file),
-                    color: ShadowTheme.mutedOf(context),
-                    onPressed: _showAttachSheet,
-                  ),
-                  Expanded(
-                    child: TextField(
-                      controller: _input,
-                      minLines: 1,
-                      maxLines: 5,
-                      decoration: const InputDecoration(
-                        hintText: 'Tin nhắn nhóm',
-                        isDense: true,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  IconButton.filled(
-                    onPressed: _send,
-                    style: IconButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      foregroundColor: Colors.white,
-                    ),
-                    icon: const Icon(Icons.send, size: 20),
-                  ),
-                ],
-              ),
+              ],
             ),
           ],
         ),
