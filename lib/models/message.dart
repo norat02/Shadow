@@ -16,6 +16,9 @@ class Message {
   final MessageStatus status;
   final int nonceCounter;
   final String? signature;
+  final String? replyToId;
+  final String? forwardedFrom;
+  final DateTime? expiresAt;
 
   const Message({
     required this.id,
@@ -32,12 +35,19 @@ class Message {
     this.status = MessageStatus.pending,
     required this.nonceCounter,
     this.signature,
+    this.replyToId,
+    this.forwardedFrom,
+    this.expiresAt,
   });
 
   Message copyWith({
     MessageStatus? status,
     DateTime? deliveredAt,
     String? attachmentPath,
+    String? text,
+    String? replyToId,
+    String? forwardedFrom,
+    DateTime? expiresAt,
   }) =>
       Message(
         id: id,
@@ -45,7 +55,7 @@ class Message {
         senderId: senderId,
         recipientId: recipientId,
         type: type,
-        text: text,
+        text: text ?? this.text,
         attachmentPath: attachmentPath ?? this.attachmentPath,
         attachmentName: attachmentName,
         attachmentSize: attachmentSize,
@@ -54,6 +64,9 @@ class Message {
         status: status ?? this.status,
         nonceCounter: nonceCounter,
         signature: signature,
+        replyToId: replyToId ?? this.replyToId,
+        forwardedFrom: forwardedFrom ?? this.forwardedFrom,
+        expiresAt: expiresAt ?? this.expiresAt,
       );
 
   Map<String, dynamic> toMap() => {
@@ -71,6 +84,9 @@ class Message {
         'status': status.name,
         'nonce_counter': nonceCounter,
         'signature': signature,
+        'reply_to_id': replyToId,
+        'forwarded_from': forwardedFrom,
+        'expires_at': expiresAt?.millisecondsSinceEpoch,
       };
 
   factory Message.fromMap(Map<String, dynamic> m) => Message(
@@ -90,5 +106,10 @@ class Message {
         status: MessageStatus.values.firstWhere((e) => e.name == m['status']),
         nonceCounter: m['nonce_counter'] as int,
         signature: m['signature'] as String?,
+        replyToId: m['reply_to_id'] as String?,
+        forwardedFrom: m['forwarded_from'] as String?,
+        expiresAt: m['expires_at'] != null
+            ? DateTime.fromMillisecondsSinceEpoch(m['expires_at'] as int)
+            : null,
       );
 }

@@ -1,4 +1,5 @@
 import 'package:sqflite/sqflite.dart';
+import 'package:uuid/uuid.dart';
 
 import '../models/conversation.dart';
 import '../models/message.dart';
@@ -6,6 +7,7 @@ import '../storage/database_service.dart';
 
 class ChatService {
   final DatabaseService db;
+  final _uuid = const Uuid();
   ChatService(this.db);
 
   Future<void> upsertConversation(Conversation c) async {
@@ -49,6 +51,59 @@ class ChatService {
       limit: limit,
     );
     return rows.map(Message.fromMap).toList();
+  }
+
+  Future<void> deleteMessage(String messageId) async {
+    final d = await db.db;
+    await d.delete('messages', where: 'id = ?', whereArgs: [messageId]);
+  }
+
+  /// Removes messages whose auto-delete timer has expired.
+  Future<void> deleteExpired(String conversationId) async {
+    final d = await db.db;
+    await d.delete(
+      'messages',
+      where: 'conversation_id = ? AND expires_at IS NOT NULL AND expires_at <= ?',
+      whereArgs: [conversationId, DateTime.now().millisecondsSinceEpoch],
+    );
+  }
+
+  Future<void> updateConversationSettings(
+    String id, {
+    bool? restrictSaving,
+    int? ttlSeconds,
+  }) async {
+    final d = await db.db;
+    final values = <String, Object?>{};
+    if (restrictSaving != null) values['restrict_saving'] = restrictSaving ? 1 : 0;
+    if (ttlSeconds != null) values['ttl_seconds'] = ttlSeconds;
+    if (values.isEmpty) return;
+    await d.update('conversations', values, where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// Saves a local copy of [source] into another conversation.
+  Future<Message> forwardMessage({
+    required Message source,
+    required String targetConversationId,
+    String? forwardedFrom,
+  }) async {
+    final copy = Message(
+      id: _uuid.v4(),
+      conversationId: targetConversationId,
+      senderId: source.senderId,
+      recipientId: targetConversationId,
+      type: source.type,
+      text: source.text,
+      attachmentPath: source.attachmentPath,
+      attachmentName: source.attachmentName,
+      attachmentSize: source.attachmentSize,
+      createdAt: DateTime.now(),
+      status: MessageStatus.sent,
+      nonceCounter: 0,
+      forwardedFrom: forwardedFrom ?? 'Tin nhắn',
+    );
+    await insertMessage(copy);
+    return copy;
   }
 
   Future<void> updateStatus(String messageId, MessageStatus status) async {

@@ -32,11 +32,12 @@ class DatabaseService {
       return factory.openDatabase(
         path,
         options: OpenDatabaseOptions(
-          version: 3,
+          version: 4,
           onCreate: (db, v) async => _createSchema(db),
           onUpgrade: (db, oldV, newV) async {
             if (oldV < 2) await _createSchema(db);
             if (oldV < 3) await _migrateToV3(db);
+            if (oldV < 4) await _migrateToV4(db);
           },
         ),
       );
@@ -51,13 +52,14 @@ class DatabaseService {
     final database = await sqlcipher.openDatabase(
       path,
       password: pw,
-      version: 3,
+      version: 4,
       onCreate: (db, v) async {
         await _createSchema(db);
       },
       onUpgrade: (db, oldV, newV) async {
         if (oldV < 2) await _createSchema(db);
         if (oldV < 3) await _migrateToV3(db);
+        if (oldV < 4) await _migrateToV4(db);
       },
     );
     return database;
@@ -89,6 +91,26 @@ class DatabaseService {
     ''');
   }
 
+  Future<void> _migrateToV4(Database db) async {
+    try {
+      await db.execute('ALTER TABLE messages ADD COLUMN reply_to_id TEXT');
+    } catch (_) {}
+    try {
+      await db.execute('ALTER TABLE messages ADD COLUMN forwarded_from TEXT');
+    } catch (_) {}
+    try {
+      await db.execute('ALTER TABLE messages ADD COLUMN expires_at INTEGER');
+    } catch (_) {}
+    try {
+      await db.execute(
+          'ALTER TABLE conversations ADD COLUMN restrict_saving INTEGER DEFAULT 0');
+    } catch (_) {}
+    try {
+      await db.execute(
+          'ALTER TABLE conversations ADD COLUMN ttl_seconds INTEGER DEFAULT 0');
+    } catch (_) {}
+  }
+
   Future<void> _createSchema(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS conversations (
@@ -98,7 +120,9 @@ class DatabaseService {
         is_group INTEGER DEFAULT 0,
         last_message_at INTEGER,
         unread_count INTEGER DEFAULT 0,
-        is_pinned INTEGER DEFAULT 0
+        is_pinned INTEGER DEFAULT 0,
+        restrict_saving INTEGER DEFAULT 0,
+        ttl_seconds INTEGER DEFAULT 0
       )
     ''');
     await db.execute('''
@@ -132,7 +156,10 @@ class DatabaseService {
         delivered_at INTEGER,
         status TEXT NOT NULL,
         nonce_counter INTEGER NOT NULL,
-        signature TEXT
+        signature TEXT,
+        reply_to_id TEXT,
+        forwarded_from TEXT,
+        expires_at INTEGER
       )
     ''');
     await db.execute('''

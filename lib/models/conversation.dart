@@ -7,6 +7,8 @@ class Conversation {
   final DateTime? lastMessageAt;
   final int unreadCount;
   final bool isPinned;
+  final bool restrictSaving;
+  final int ttlSeconds;
 
   const Conversation({
     required this.id,
@@ -17,6 +19,8 @@ class Conversation {
     this.lastMessageAt,
     this.unreadCount = 0,
     this.isPinned = false,
+    this.restrictSaving = false,
+    this.ttlSeconds = 0,
   });
 
   Map<String, dynamic> toMap() => {
@@ -27,6 +31,8 @@ class Conversation {
         'last_message_at': lastMessageAt?.millisecondsSinceEpoch,
         'unread_count': unreadCount,
         'is_pinned': isPinned ? 1 : 0,
+        'restrict_saving': restrictSaving ? 1 : 0,
+        'ttl_seconds': ttlSeconds,
       };
 
   factory Conversation.fromMap(Map<String, dynamic> m) => Conversation(
@@ -39,5 +45,7 @@ class Conversation {
             : null,
         unreadCount: (m['unread_count'] as int?) ?? 0,
         isPinned: (m['is_pinned'] as int?) == 1,
+        restrictSaving: (m['restrict_saving'] as int?) == 1,
+        ttlSeconds: (m['ttl_seconds'] as int?) ?? 0,
       );
 }
