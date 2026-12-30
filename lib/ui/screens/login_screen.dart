@@ -41,8 +41,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Container(
                     width: 88,
                     height: 88,
-                    decoration: const BoxDecoration(
-                      color: ShadowTheme.purple,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primary,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -62,7 +62,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 Text(
                   AppLocalizations.of(context).createIdentityTitle,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: ShadowTheme.muted),
+                  style: TextStyle(color: ShadowTheme.mutedOf(context)),
                 ),
                 const SizedBox(height: 36),
                 TextField(

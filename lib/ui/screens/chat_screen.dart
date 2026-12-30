@@ -263,15 +263,19 @@ class _ChatScreenState extends State<ChatScreen> {
   Color _statusColor() {
     switch (_state) {
       case P2PState.connectedDirect:
-        return ShadowTheme.neonGreen;
+        return ShadowTheme.isDark(context)
+            ? ShadowTheme.neonGreen
+            : const Color(0xFF2E9E5B);
       case P2PState.connectedRelay:
         return Colors.orangeAccent;
       case P2PState.connecting:
-        return ShadowTheme.neon;
+        return ShadowTheme.isDark(context)
+            ? ShadowTheme.neon
+            : ShadowTheme.purple;
       case P2PState.failed:
-        return ShadowTheme.danger;
+        return Theme.of(context).colorScheme.error;
       default:
-        return ShadowTheme.muted;
+        return ShadowTheme.mutedOf(context);
     }
   }
 
@@ -298,7 +302,9 @@ class _ChatScreenState extends State<ChatScreen> {
           margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
           padding: const EdgeInsets.fromLTRB(12, 8, 10, 6),
           decoration: BoxDecoration(
-            color: isMe ? ShadowTheme.bubbleOut : ShadowTheme.bubbleIn,
+            color: isMe
+                ? ShadowTheme.bubbleOutOf(context)
+                : ShadowTheme.bubbleInOf(context),
             borderRadius: radius,
           ),
           child: Column(
@@ -311,23 +317,23 @@ class _ChatScreenState extends State<ChatScreen> {
                     ? Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.insert_drive_file_outlined,
-                            color: Colors.white70,
+                            color: ShadowTheme.bubbleTimeOf(context),
                             size: 20,
                           ),
                           const SizedBox(width: 8),
                           Flexible(
                             child: Text(
                               m.attachmentName ?? 'file',
-                              style: const TextStyle(color: Colors.white),
+                              style: TextStyle(color: ShadowTheme.bubbleTextOf(context)),
                             ),
                           ),
                           if (m.attachmentSize != null)
                             Text(
                               ' (${m.attachmentSize} B)',
-                              style: const TextStyle(
-                                color: Colors.white70,
+                              style: TextStyle(
+                                color: ShadowTheme.bubbleTimeOf(context),
                                 fontSize: 11,
                               ),
                             ),
@@ -335,8 +341,8 @@ class _ChatScreenState extends State<ChatScreen> {
                       )
                     : Text(
                         m.text ?? '',
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: ShadowTheme.bubbleTextOf(context),
                           fontSize: 15,
                           height: 1.3,
                         ),
@@ -348,8 +354,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 children: [
                   Text(
                     _time(m.createdAt),
-                    style: const TextStyle(
-                      color: Colors.white54,
+                    style: TextStyle(
+                      color: ShadowTheme.bubbleTimeOf(context),
                       fontSize: 11,
                     ),
                   ),
@@ -363,8 +369,10 @@ class _ChatScreenState extends State<ChatScreen> {
                               : Icons.done,
                       size: 14,
                       color: m.status == MessageStatus.read
-                          ? ShadowTheme.neon
-                          : Colors.white54,
+                          ? (ShadowTheme.isDark(context)
+                              ? ShadowTheme.neon
+                              : ShadowTheme.purple)
+                          : ShadowTheme.bubbleTimeOf(context),
                     ),
                   ],
                 ],
@@ -378,7 +386,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Widget _inputBar() {
     return Container(
-      color: ShadowTheme.surface,
+      color: ShadowTheme.surfaceOf(context),
       child: SafeArea(
         top: false,
         child: Padding(
@@ -388,7 +396,7 @@ class _ChatScreenState extends State<ChatScreen> {
             children: [
               IconButton(
                 icon: const Icon(Icons.attach_file),
-                color: ShadowTheme.muted,
+                color: ShadowTheme.mutedOf(context),
                 onPressed: _sendFile,
               ),
               Expanded(
@@ -407,7 +415,7 @@ class _ChatScreenState extends State<ChatScreen> {
               IconButton.filled(
                 onPressed: _send,
                 style: IconButton.styleFrom(
-                  backgroundColor: ShadowTheme.purple,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
                   foregroundColor: Colors.white,
                 ),
                 icon: const Icon(Icons.send, size: 20),
