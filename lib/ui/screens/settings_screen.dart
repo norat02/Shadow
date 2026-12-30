@@ -6,6 +6,7 @@ import '../../services/backup_service.dart';
 import '../../services/identity_service.dart';
 import '../../services/locale_controller.dart';
 import '../../services/screenshot_guard.dart';
+import '../../services/theme_controller.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -24,10 +25,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.watch<ThemeController>().isDark;
     return Scaffold(
       appBar: AppBar(title: Text(AppLocalizations.of(context).securitySettingsTitle)),
       body: ListView(
         children: [
+          SwitchListTile(
+            secondary: Icon(isDark ? Icons.dark_mode : Icons.light_mode),
+            title: const Text('Giao diện tối'),
+            subtitle: Text(
+              isDark ? 'Đang dùng giao diện tối' : 'Đang dùng giao diện sáng',
+            ),
+            value: isDark,
+            onChanged: (v) {
+              context.read<ThemeController>().setMode(
+                    v ? ThemeMode.dark : ThemeMode.light,
+                  );
+            },
+          ),
           ListTile(
             leading: const Icon(Icons.smart_toy),
             title: const Text('Bot / API token'),
