@@ -68,10 +68,11 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
         isGroup: true,
       ));
     }
-    // ensure group key exists
+    // Only the owner creates the group key. Members receive it from the owner.
     final keys = context.read<SessionService>().keys;
+    final me = await keys.loadIdentity();
     final ck = await keys.loadConversationKey(conversationId);
-    if (ck == null) {
+    if (ck == null && me != null && me.id == group.ownerId) {
       await keys.createConversationKey(conversationId);
     }
   }
@@ -96,12 +97,42 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     await session.startGroupPeer(
       contact: contact,
       conversationId: conversationId,
-      onState: (s) => setState(() => _memberState[contact.id] = s),
+      onState: (s) {
+        if (mounted) setState(() => _memberState[contact.id] = s);
+        if (s == P2PState.connectedDirect || s == P2PState.connectedRelay) {
+          _maybeDistributeKey(contact);
+        }
+      },
       onLocalIce: (_) {},
     );
     await session.createGroupOffer(contact.id);
     if (!mounted) return;
     await _openBundleDialog(contact);
+  }
+
+  /// If I am the owner, send the group key to a connected member.
+  Future<void> _maybeDistributeKey(Contact contact) async {
+    final session = context.read<SessionService>();
+    session.self ??= await session.keys.loadIdentity();
+    final self = session.self;
+    if (self == null || self.id != group.ownerId) return;
+    await session.distributeGroupKey(
+      groupId: group.id,
+      conversationId: conversationId,
+      members: [contact],
+    );
+  }
+
+  Future<void> _distributeToAll() async {
+    final session = context.read<SessionService>();
+    session.self ??= await session.keys.loadIdentity();
+    final self = session.self;
+    if (self == null || self.id != group.ownerId) return;
+    await session.distributeGroupKey(
+      groupId: group.id,
+      conversationId: conversationId,
+      members: _members,
+    );
   }
 
   Future<void> _openBundleDialog(Contact contact) async {
@@ -175,6 +206,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     _input.clear();
     final session = context.read<SessionService>();
     final memberIds = _members.map((m) => m.id).toList();
+    await _distributeToAll();
     try {
       final msg = await session.sendGroupText(
         conversationId: conversationId,
@@ -197,6 +229,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     final file = File(path);
     final session = context.read<SessionService>();
     final memberIds = _members.map((m) => m.id).toList();
+    await _distributeToAll();
     try {
       final msg = await session.sendGroupFile(
         conversationId: conversationId,

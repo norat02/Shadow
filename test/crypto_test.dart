@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadowchat_zero_max/crypto/crypto_service.dart';
-import 'package:shadowchat_zero_max/crypto/key_manager.dart';
 
 void main() {
   final crypto = CryptoService();

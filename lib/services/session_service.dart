@@ -157,11 +157,16 @@ class SessionService {
         return;
       }
 
+      if (kind == 'group_key') {
+        await _handleGroupKey(env);
+        return;
+      }
+
       final convId = env['conv'] as String;
       final counter = env['counter'] as int;
       final senderId = env['from'] as String;
 
-      if (await chat.isReplay(convId, counter)) return;
+      if (await chat.isReplay(convId, counter, senderId: senderId)) return;
 
       final ck = await keys.loadConversationKey(convId);
       if (ck == null || ck.revoked) return;
@@ -210,6 +215,81 @@ class SessionService {
     } catch (_) {}
   }
 
+  Future<void> _handleGroupKey(Map<String, dynamic> env) async {
+    try {
+      final convId = env['conv'] as String;
+      final senderId = env['from'] as String;
+      final sender = await contacts.get(senderId);
+      if (sender == null) return;
+      final sigPayload = Uint8List.fromList(
+          utf8.encode('group_key|$convId|${env['gk']}'));
+      final ok = await keys.verify(
+        publicKeyB64: sender.ed25519PublicKey,
+        message: sigPayload,
+        signatureB64: env['sig'] as String,
+      );
+      if (!ok) return;
+      final groupId =
+          convId.startsWith('group_') ? convId.substring(6) : convId;
+      final wrapKey = await _groupWrapKey(groupId, sender);
+      final groupKeyB64 = await crypto.aesDecrypt(
+        cipherB64: env['gk'] as String,
+        nonceB64: env['n'] as String,
+        macB64: env['m'] as String,
+        keyB64: wrapKey,
+      );
+      await keys.storeConversationKey(convId, groupKeyB64);
+    } catch (_) {}
+  }
+
+  /// Wrap key for a group key: X25519 with the peer, HKDF info 'group_key|<groupId>'.
+  Future<String> _groupWrapKey(String groupId, Contact other) async {
+    final myPriv = await keys.getIdentityPrivateKey('x25519');
+    final shared = await crypto.computeSharedSecret(
+      myPrivateKeyB64: myPriv,
+      peerPublicKeyB64: other.x25519PublicKey,
+    );
+    return crypto.deriveConversationKeyB64(
+      sharedSecret: shared,
+      info: 'group_key|$groupId',
+    );
+  }
+
+  /// Owner sends the group key to each connected member, encrypted to that member.
+  Future<void> distributeGroupKey({
+    required String groupId,
+    required String conversationId,
+    required List<Contact> members,
+  }) async {
+    if (self == null) return;
+    final ck = await keys.loadConversationKey(conversationId);
+    if (ck == null) return;
+    for (final m in members) {
+      final pm = groupPeers[m.id];
+      if (pm == null) continue;
+      try {
+        final wrapKey = await _groupWrapKey(groupId, m);
+        final enc = await crypto.aesEncrypt(
+          plaintext: ck.aesKeyBase64,
+          keyB64: wrapKey,
+        );
+        final sigPayload = Uint8List.fromList(
+            utf8.encode('group_key|$conversationId|${enc.cipherB64}'));
+        final sig = await keys.sign(sigPayload);
+        pm.sendText(jsonEncode({
+          'kind': 'group_key',
+          'conv': conversationId,
+          'from': self!.id,
+          'to': m.id,
+          'gk': enc.cipherB64,
+          'n': enc.nonceB64,
+          'm': enc.macB64,
+          'sig': sig,
+        }));
+      } catch (_) {}
+    }
+  }
+
   Future<void> _finalizeReceivedFile(_FileReceiveBuffer buf) async {
     final keysSorted = buf.chunks.keys.toList()..sort();
     final b64 = keysSorted.map((k) => buf.chunks[k]!).join();
@@ -254,7 +334,7 @@ class SessionService {
     }
     final ck = await keys.loadConversationKey(conversationId);
     if (ck == null) throw StateError('no conversation key');
-    final counter = await chat.nextCounter(conversationId);
+    final counter = await chat.nextCounter(conversationId, senderId: self!.id);
     final id = _uuid.v4();
     final enc =
         await crypto.aesEncrypt(plaintext: text, keyB64: ck.aesKeyBase64);
@@ -440,7 +520,7 @@ class SessionService {
     if (self == null) throw StateError('no identity');
     final ck = await keys.loadConversationKey(conversationId);
     if (ck == null) throw StateError('no group key');
-    final counter = await chat.nextCounter(conversationId);
+    final counter = await chat.nextCounter(conversationId, senderId: self!.id);
     final id = _uuid.v4();
     final enc =
         await crypto.aesEncrypt(plaintext: text, keyB64: ck.aesKeyBase64);

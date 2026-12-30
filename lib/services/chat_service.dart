@@ -57,20 +57,30 @@ class ChatService {
         where: 'id = ?', whereArgs: [messageId]);
   }
 
-  Future<int> nextCounter(String conversationId) async {
+  Future<int> nextCounter(String conversationId, {String? senderId}) async {
     final d = await db.db;
-    final rows = await d.rawQuery(
-        'SELECT MAX(nonce_counter) as m FROM messages WHERE conversation_id = ?',
-        [conversationId]);
+    final rows = senderId == null
+        ? await d.rawQuery(
+            'SELECT MAX(nonce_counter) as m FROM messages WHERE conversation_id = ?',
+            [conversationId])
+        : await d.rawQuery(
+            'SELECT MAX(nonce_counter) as m FROM messages WHERE conversation_id = ? AND sender_id = ?',
+            [conversationId, senderId]);
     final m = rows.first['m'];
     return (m == null ? 0 : (m as int)) + 1;
   }
 
-  Future<bool> isReplay(String conversationId, int counter) async {
+  Future<bool> isReplay(String conversationId, int counter,
+      {String? senderId}) async {
     final d = await db.db;
-    final rows = await d.query('messages',
-        where: 'conversation_id = ? AND nonce_counter >= ?',
-        whereArgs: [conversationId, counter]);
+    final rows = senderId == null
+        ? await d.query('messages',
+            where: 'conversation_id = ? AND nonce_counter >= ?',
+            whereArgs: [conversationId, counter])
+        : await d.query('messages',
+            where:
+                'conversation_id = ? AND sender_id = ? AND nonce_counter >= ?',
+            whereArgs: [conversationId, senderId, counter]);
     return rows.isNotEmpty;
   }
 }

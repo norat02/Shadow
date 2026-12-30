@@ -72,6 +72,18 @@ class KeyManager {
     return ck;
   }
 
+  /// Persist a conversation key received from a peer (e.g. a group key).
+  Future<void> storeConversationKey(
+      String conversationId, String aesKeyB64) async {
+    final ck = ConversationKey(
+      conversationId: conversationId,
+      aesKeyBase64: aesKeyB64,
+      generation: 1,
+      createdAt: DateTime.now(),
+    );
+    await keystore.write('ck_$conversationId', _encodeCk(ck));
+  }
+
   Future<ConversationKey?> loadConversationKey(String conversationId) async {
     final raw = await keystore.read('ck_$conversationId');
     if (raw == null) return null;
