@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'l10n/app_localizations.dart';
 import 'services/locale_controller.dart';
+import 'services/theme_controller.dart';
 import 'theme.dart';
 import 'ui/screens/bot_settings_screen.dart';
 import 'ui/screens/chat_list_screen.dart';
@@ -24,10 +25,13 @@ class ShadowChatApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = context.watch<LocaleController>().locale;
+    final themeMode = context.watch<ThemeController>().mode;
     return MaterialApp(
       title: 'ShadowChat Zero MAX',
       debugShowCheckedModeBanner: false,
-      theme: ShadowTheme.dark(),
+      theme: ShadowTheme.light(),
+      darkTheme: ShadowTheme.dark(),
+      themeMode: themeMode,
       locale: locale,
       localizationsDelegates: const [
         AppLocalizations.delegate,
