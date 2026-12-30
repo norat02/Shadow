@@ -37,7 +37,7 @@ jobs:
           cd rust
           cargo ndk -t arm64-v8a -o ../android/app/src/main/jniLibs build --release
       - run: flutter build apk --release --target-platform android-arm64
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: shadowchat-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
@@ -64,7 +64,7 @@ jobs:
           if (Test-Path rust\target\release\shadowchat_rust.dll) {
             Copy-Item rust\target\release\shadowchat_rust.dll build\windows\x64\runner\Release\ -Force
           }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: shadowchat-windows
           path: build/windows/x64/runner/Release/
@@ -90,7 +90,7 @@ jobs:
           if [ -f rust/target/release/libshadowchat_rust.dylib ]; then
             cp rust/target/release/libshadowchat_rust.dylib build/macos/Build/Products/Release/
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: shadowchat-macos
           path: build/macos/Build/Products/Release/
@@ -151,7 +151,7 @@ jobs:
           </dict>
           </plist>
           PLIST
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: shadowchat-ios
           path: build/ios/iphoneos/Runner.app
@@ -181,7 +181,7 @@ jobs:
           if [ -f rust/target/release/libshadowchat_rust.so ]; then
             cp rust/target/release/libshadowchat_rust.so build/linux/x64/release/bundle/ || true
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: shadowchat-linux
           path: build/linux/x64/release/bundle/
