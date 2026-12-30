@@ -132,6 +132,13 @@ Lưu ý: P2P trực tiếp chỉ được xác nhận sau khi `RTCPeerConnection
 - Bộ đếm chống phát lại tính theo từng người gửi (conversationId + senderId) để nhiều thành viên gửi cùng lúc không đè nhau.
 - Thành viên chưa nhận khóa nhóm sẽ chưa gửi/đọc được tin nhắn nhóm cho tới khi kết nối với owner.
 
+## 7c. Mã số mã hóa
+
+- Mỗi cuộc trò chuyện có màn hình "Mã số mã hóa" (nút hình vân tay ở thanh trên cùng của chat riêng và chat nhóm).
+- App tự tạo ngẫu nhiên khóa AES-256 cho hội thoại nếu chưa có, rồi hiển thị dạng ảnh ô vuông và chuỗi hex.
+- Chat nhóm: chỉ chủ nhóm (owner) xem được mã số mã hóa. Thành viên khác thấy thông báo "Chỉ chủ nhóm mới xem được".
+- Khi mở màn hình này, app bật cờ chống chụp màn hình/quay màn hình (Android FLAG_SECURE). Cờ được tắt khi rời màn hình.
+
 ## 8. Giới hạn / tính năng chưa hoàn thiện
 
 - Tin nhắn thoại: chưa implement UI và ghi âm (đã bỏ gói audio do không tương thích build). Model hỗ trợ `MessageType.voice` cho tương lai.

@@ -9,6 +9,7 @@ import 'ui/screens/bot_settings_screen.dart';
 import 'ui/screens/chat_list_screen.dart';
 import 'ui/screens/chat_screen.dart';
 import 'ui/screens/create_group_screen.dart';
+import 'ui/screens/encryption_code_screen.dart';
 import 'ui/screens/group_chat_screen.dart';
 import 'ui/screens/key_management_screen.dart';
 import 'ui/screens/login_screen.dart';
@@ -51,6 +52,7 @@ class ShadowChatApp extends StatelessWidget {
         '/qr-scan': (_) => const QrScanScreen(),
         '/settings': (_) => const SettingsScreen(),
         '/bots': (_) => const BotSettingsScreen(),
+        '/encryption-code': (_) => const EncryptionCodeScreen(),
         '/keys': (_) => const KeyManagementScreen(),
       },
     );

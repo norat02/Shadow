@@ -251,6 +251,17 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
         title: Text(group.name),
         actions: [
           IconButton(
+            icon: const Icon(Icons.fingerprint),
+            tooltip: 'Mã số mã hóa',
+            onPressed: () => Navigator.pushNamed(context, '/encryption-code',
+                arguments: {
+                  'conversationId': conversationId,
+                  'title': group.name,
+                  'isGroup': true,
+                  'ownerId': group.ownerId,
+                }),
+          ),
+          IconButton(
             icon: const Icon(Icons.link),
             tooltip: 'Kết nối thành viên',
             onPressed: () async {

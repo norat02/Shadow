@@ -164,6 +164,16 @@ class _ChatScreenState extends State<ChatScreen> {
         title: Text(contact.displayName),
         actions: [
           IconButton(
+            icon: const Icon(Icons.fingerprint),
+            tooltip: 'Mã số mã hóa',
+            onPressed: () => Navigator.pushNamed(context, '/encryption-code',
+                arguments: {
+                  'conversationId': conversationId,
+                  'title': contact.displayName,
+                  'isGroup': false,
+                }),
+          ),
+          IconButton(
             icon: const Icon(Icons.link),
             onPressed: _openConnectDialog,
           ),
