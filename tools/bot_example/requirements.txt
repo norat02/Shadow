@@ -1,0 +1,3 @@
+cryptography>=42.0
+# Optional, for WebRTC transport:
+# aiortc>=1.9

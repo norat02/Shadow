@@ -1,8 +1,8 @@
 # ShadowChat Zero MAX
 
-Ứng dụng nhắn tin ngang hàng (P2P) mã hóa đầu-cuối, viết bằng Flutter (Android APK, ARM64).
+Ung dung nhan tin ngang hang (P2P) ma hoa dau-cuoi, viet bang Flutter (Android APK, ARM64).
 
-## 1. Cấu trúc dự án
+## 1. Cau truc du an
 
 ```
 shadowchat_zero_max/
@@ -27,42 +27,42 @@ shadowchat_zero_max/
 └── pubspec.yaml
 ```
 
-## 2. Yêu cầu
+## 2. Yeu cau
 
-- Flutter stable (đã thử với 3.24.5), Dart 3.5.4
+- Flutter stable (da thu voi 3.24.5), Dart 3.5.4
 - Android SDK 35, build-tools 35.0.0, platform-tools
 - JDK 17
-- Thiết bị mục tiêu: Android 15 (POCO F5, ARM64)
+- Thiet bi muc tieu: Android 15 (POCO F5, ARM64)
 
-## 3. Các bước cài đặt
+## 3. Cac buoc cai dat
 
-1. Cài Flutter và Android SDK.
-2. Clone/copy dự án.
-3. Chạy `flutter pub get`.
+1. Cai Flutter va Android SDK.
+2. Clone/copy du an.
+3. Chay `flutter pub get`.
 4. Patch plugin: `bash scripts/patch_plugins.sh`.
-5. (Tùy chọn) Chạy signaling server: `node tools/signaling_server.js`.
+5. (Tuy chon) Chay signaling server: `node tools/signaling_server.js`.
 
-## 3b. Nền tảng hỗ trợ
+## 3b. Nen tang ho tro
 
-- Android (mục tiêu chính, APK ARM64).
-- iOS, macOS (qua Flutter; cần Xcode).
-- Linux, Windows (qua Flutter; SQLite fallback cho desktop, quét QR hạn chế).
-- Quét QR dùng mobile_scanner (Android/iOS/macOS/Web). Trên Linux/Windows, màn hình quét QR hiển thị thông báo.
-- Trên Linux/Windows, lịch sử DB dùng SQLite thường (không SQLCipher) trong phiên bản này.
+- Android (muc tieu chinh, APK ARM64).
+- iOS, macOS (qua Flutter; can Xcode).
+- Linux, Windows (qua Flutter; SQLite fallback cho desktop, quet QR han che).
+- Quet QR dung mobile_scanner (Android/iOS/macOS/Web). Tren Linux/Windows, man hinh quet QR hien thi thong bao.
+- Tren Linux/Windows, lich su DB dung SQLite thuong (khong SQLCipher) trong phien ban nay.
 
-## 3c. Tải binary dựng sẵn
+## 3c. Tai binary dung san
 
-Binary dựng sẵn được công bố tại GitHub Releases:
+Binary dung san duoc cong bo tai GitHub Releases:
 https://github.com/norat02/Shadow/releases
 
 - Android: `app-release.apk` (ARM64)
 - Windows: `shadowchat_zero_max.exe` (zip)
 - macOS: `shadowchat_zero_max.app` (zip)
 
-Build được tạo bởi GitHub Actions (`.github/workflows/build.yml`).
-Bạn cũng có thể kích hoạt build thủ công từ tab Actions.
+Build duoc tao boi GitHub Actions (`.github/workflows/build.yml`).
+Ban cung co the kich hoat build thu cong tu tab Actions.
 
-## 3d. Tải từ git
+## 3d. Tai tu git
 
 ```bash
 git clone https://github.com/norat02/Shadow.git
@@ -71,79 +71,92 @@ flutter pub get
 bash scripts/patch_plugins.sh
 ```
 
-## 3e. Tạo lại scaffolding nền tảng (iOS/macOS)
+## 3e. Tao lai scaffolding nen tang (iOS/macOS)
 
-Kho lưu trữ bỏ qua các file phụ thuộc môi trường (Xcode `project.pbxproj`, `Generated.xcconfig`,
-`flutter_export_environment.sh`) để cây mã nguồn gọn và di động. Sau khi clone, tạo lại chúng bằng:
+Kho luu tru bo qua cac file phu thuoc moi truong (Xcode `project.pbxproj`, `Generated.xcconfig`,
+`flutter_export_environment.sh`) de cay ma nguon gon va di dong. Sau khi clone, tao lai chung bang:
 
 ```bash
 flutter create .
 flutter pub get
 ```
 
-Lệnh này cũng khôi phục các asset ảnh còn thiếu (app icons). Build Linux/Windows/macOS
-cần toolchain tương ứng (cmake, Visual Studio, Xcode) trên máy của bạn.
+Lenh nay cung khoi phuc cac asset anh con thieu (app icons). Build Linux/Windows/macOS
+can toolchain tuong ung (cmake, Visual Studio, Xcode) tren may cua ban.
 
 ```bash
 flutter build apk --release --target-platform android-arm64
 ```
 
-Kết quả: `build/app/outputs/flutter-apk/app-release.apk`
+Ket qua: `build/app/outputs/flutter-apk/app-release.apk`
 
-Một bản build trong môi trường này: `app-release.apk` (ARM64) build thành công.
+Mot ban build trong moi truong nay: `app-release.apk` (ARM64) build thanh cong.
 
-## 5. Cài APK lên POCO F5
+## 5. Cai APK len POCO F5
 
-1. Bật "Cài đặt ứng dụng không rõ nguồn gốc" cho trình quản lý file của bạn.
-2. Copy `app-release.apk` vào điện thoại.
-3. Chạm vào APK và cài đặt.
-4. Cấp quyền Camera và Microphone khi được hỏi.
+1. Bat "Cai dat ung dung khong ro nguon goc" cho trinh quan ly file cua ban.
+2. Copy `app-release.apk` vao dien thoai.
+3. Cham vao APK va cai dat.
+4. Cap quyen Camera va Microphone khi duoc hoi.
 
-## 6. Kiểm tra kết nối P2P giữa hai điện thoại khác mạng
+## 6. Kiem tra ket noi P2P giua hai dien thoai khac mang
 
-1. Điện thoại A và B ở các mạng Wi-Fi/4G khác nhau.
-2. Trên điện thoại A: mở ứng dụng -> tạo danh tính -> mở "Mã QR của tôi" (QR show).
-3. Trên điện thoại B: mở ứng dụng -> tạo danh tính -> "Quét QR" và quét mã của A. Liên lạc được thêm; khóa hội thoại được suy ra qua X25519.
-4. Mở chat trên B; WebRTC offer được tạo. Trao đổi SDP/ICE:
-   - Lựa chọn A (thủ công): copy offer/answer qua QR hoặc văn bản giữa các thiết bị.
-   - Lựa chọn B (signaling): đặt URL signaling server trong cài đặt ứng dụng và dùng polling phòng.
-5. Chờ chip trạng thái hiển thị "P2P trực tiếp" (direct) hoặc "Qua relay".
-6. Gửi tin nhắn văn bản; kiểm tra trạng thái gửi.
-7. Kiểm tra chế độ máy bay / chuyển mạng để xác minh kết nối lại.
+1. Dien thoai A va B o cac mang Wi-Fi/4G khac nhau.
+2. Tren dien thoai A: mo ung dung -> tao danh tinh -> mo "Ma QR cua toi" (QR show).
+3. Tren dien thoai B: mo ung dung -> tao danh tinh -> "Quet QR" va quet ma cua A. Lien lac duoc them; khoa hoi thoai duoc suy ra qua X25519.
+4. Mo chat tren B; WebRTC offer duoc tao. Trao doi SDP/ICE:
+   - Lua chon A (thu cong): copy offer/answer qua QR hoac van ban giua cac thiet bi.
+   - Lua chon B (signaling): dat URL signaling server trong cai dat ung dung va dung polling phong.
+5. Cho chip trang thai hien thi "P2P truc tiep" (direct) hoac "Qua relay".
+6. Gui tin nhan van ban; kiem tra trang thai gui.
+7. Kiem tra che do may bay / chuyen mang de xac minh ket noi lai.
 
-Lưu ý: P2P trực tiếp chỉ được xác nhận sau khi `RTCPeerConnectionStateConnected` VÀ data channel mở. Relay được báo cáo khi candidate ICE kiểu `relay` được dùng. TURN không bật mặc định.
+Luu y: P2P truc tiep chi duoc xac nhan sau khi `RTCPeerConnectionStateConnected` VA data channel mo. Relay duoc bao cao khi candidate ICE kieu `relay` duoc dung. TURN khong bat mac dinh.
 
-## 7. Tính năng bảo mật
+## 7. Tinh nang bao mat
 
-- E2EE với AES-256-GCM cho từng hội thoại.
-- Thỏa thuận khóa X25519, chữ ký danh tính Ed25519.
-- Lưu khóa bằng Android Keystore (flutter_secure_storage).
-- Lịch sử SQLite mã hóa (SQLCipher).
-- Chống phát lại qua bộ đếm đơn điệu theo hội thoại.
-- Chữ ký tin nhắn trên (conversationId || counter || ciphertext).
-- Không ghi nội dung tin nhắn vào log.
-- Nội dung thông báo bị ẩn (không implement push notification; chỉ local).
+- E2EE voi AES-256-GCM cho tung hoi thoai.
+- Thoa thuan khoa X25519, chu ky danh tinh Ed25519.
+- Luu khoa bang Android Keystore (flutter_secure_storage).
+- Lich su SQLite ma hoa (SQLCipher).
+- Chong phat lai qua bo dem don dieu theo hoi thoai.
+- Chu ky tin nhan tren (conversationId || counter || ciphertext).
+- Khong ghi noi dung tin nhan vao log.
+- Noi dung thong bao bi an (khong implement push notification; chi local).
 
-## 8. Giới hạn / tính năng chưa hoàn thiện
+## 8. Gioi han / tinh nang chua hoan thien
 
-- Tin nhắn thoại: chưa implement UI và ghi âm (đã bỏ gói audio do không tương thích build). Model hỗ trợ `MessageType.voice` cho tương lai.
-- Gửi file: implement qua WebRTC data channel (P2P, mã hóa AES-256-GCM, chia nhỏ). Gửi ảnh/video vẫn chỉ ở mức model.
-- Chế độ gần (Wi-Fi Direct/Bluetooth): chưa implement.
-- Tự khóa: chưa implement.
-- Phát hiện relay dùng kiểm tra chuỗi candidate ICE; phân loại đường đi mạnh hơn có thể cần thêm kiểm tra.
-- Suy ra khóa backup dùng hash passphrase đơn giản, không phải PBKDF2/Argon2.
-- Signaling server là tùy chọn và phải do người dùng host.
+- Tin nhan thoai: chua implement UI va ghi am (da bo goi audio do khong tuong thich build). Model ho tro `MessageType.voice` cho tuong lai.
+- Gui file: implement qua WebRTC data channel (P2P, ma hoa AES-256-GCM, chia nho). Gui anh/video van chi o muc model.
+- Che do gan (Wi-Fi Direct/Bluetooth): chua implement.
+- Tu khoa: chua implement.
+- Phat hien relay dung kiem tra chuoi candidate ICE; phan loai duong di manh hon co the can them kiem tra.
+- Suy ra khoa backup dung hash passphrase don gian, khong phai PBKDF2/Argon2.
+- Signaling server la tuy chon va phai do nguoi dung host.
 
-## 9. Đánh giá bảo mật
+## 9. Danh gia bao mat
 
-- Mô hình đe dọa: server (nếu dùng) chỉ thấy metadata signaling, không bao giờ thấy plaintext tin nhắn hay khóa.
-- Khóa không rời khỏi thiết bị; khóa riêng lưu trong storage mã hóa backed bởi Android Keystore.
-- Chống phát lại từ chối bộ đếm trùng/lớn-hơn-hoặc-bằng.
-- Xác minh danh tính qua chữ ký Ed25519 khi liên lạc đầu tiên (xác minh QR thủ công).
-- Giới hạn: chưa có audit chính thức; implement crypto dùng các primitive đã biết qua gói `cryptography`; khả năng chống side-channel phụ thuộc nền tảng.
+- Mo hinh de doa: server (neu dung) chi thay metadata signaling, khong bao gio thay plaintext tin nhan hay khoa.
+- Khoa khong roi khoi thiet bi; khoa rieng luu trong storage ma hoa backed boi Android Keystore.
+- Chong phat lai tu choi bo dem trung/lon-hon-hoac-bang.
+- Xac minh danh tinh qua chu ky Ed25519 khi lien lac dau tien (xac minh QR thu cong).
+- Gioi han: chua co audit chinh thuc; implement crypto dung cac primitive da biet qua goi `cryptography`; kha nang chong side-channel phu thuoc nen tang.
 
-## 10. Kiểm tra build
+## 10b. Tao bot (tu host, tu code)
 
-- `flutter analyze`: chỉ còn lint mức info.
-- `flutter build apk --release --target-platform android-arm64`: THÀNH CÔNG (app-release.apk).
-- Kiểm tra runtime P2P giữa hai điện thoại thật CHƯA được thực hiện trong môi trường này; phải do người dùng thực hiện theo mục 6.
+ShadowChat khong co may chu trung tam, nen bot cung la mot peer P2P. Xem huong dan chi tiet tai `docs/BOT.md`.
+
+Tom tat:
+
+1. Tao danh tinh bot: `cd tools/bot_example && python3 gen_token.py --name "MyBot" --out bot_token.json`.
+2. Phan phoi khoa cong khai cua bot cho nguoi dung (QR hoac text).
+3. Nguoi dung them bot nhu lien lac; hai ben trao doi SDP/ICE de mo kenh WebRTC.
+4. Bot gui/nhan tin nhan ma hoa AES-256-GCM; co the tu them lenh (/start, /help, ...) o phia bot.
+
+Vi du kiem tra crypto: `python3 bot.py --demo`.
+
+## 10. Kiem tra build
+
+- `flutter analyze`: chi con lint muc info.
+- `flutter build apk --release --target-platform android-arm64`: THANH CONG (app-release.apk).
+- Kiem tra runtime P2P giua hai dien thoai that CHUA duoc thuc hien trong moi truong nay; phai do nguoi dung thuc hien theo muc 6.
