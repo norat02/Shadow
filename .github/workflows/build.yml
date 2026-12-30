@@ -122,7 +122,7 @@ jobs:
         run: |
           if [ ! -f ios/Runner.xcodeproj/project.pbxproj ]; then
             flutter create --platforms=ios --project-name shadowchat_zero_max .
-            sed -iÂ sÂ 's/IPHONEOS_DEPLOYMENT_TARGET = 12.0/IPHONEOS_DEPLOYMENT_TARGET = 13.0/g' ios/Runner.xcodeproj/project.pbxproj
+            sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 12.0/IPHONEOS_DEPLOYMENT_TARGET = 13.0/g' ios/Runner.xcodeproj/project.pbxproj
           fi
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -136,5 +136,102 @@ jobs:
       - name: Verify Rust wire symbols
         run: |
           set -euo pipefail
-          DYLIB=rust/target/aarch64-apple-ios/release/libshadowchat_rust.dylib\ÝYˆ‰SPˆ‚ˆ›HYÕH‰SPˆˆˆÝ\Ü\ÝÜÞ[X›ÛËˆ›ÜˆÞ[H[ˆœ˜—ÙÙ]Ü\ÝØÛÛ[Ú\Úœ˜—Ù\Ù›—Ù[]™\—ÛÝ]]œ˜—ÜWÙ™šWÙ\Ü]Ú\—Üš[X\žHœ˜—ÜWÙ™šWÙ\Ü]Ú\—ÜÞ[˜Èœ˜—Ú[š]Ùœ˜—Ù\Ø\WÙœ˜—Ü\ÝÝ™X×ÝNÛ™]Èœ˜—Ü\ÝÝ™X×ÝNÙœ™YNÈÂˆYˆHÜ™\\H‰Þ[HˆÝ\Ü\ÝÜÞ[X›ÛËÈ[‚ˆXÚÈ“Z\ÜÚ[™È\ÝÚ\™HÞ[X›Ûˆ	Þ[H‚ˆ^]BˆšBˆÛ™BˆXÚÈ[\ÝÚ\™HÞ[X›ÛÈ›Ý[™[ˆ	SPˆ‚ˆH[Žˆ›]\ˆZ[[ÜÈK\™[X\ÙHK[›ËXÛÙ\ÚYÛˆ]‚ˆH˜[YNˆ[™H\Ýœ˜[Y]ÛÜšÈ[È[›™\‹˜\ˆ[ŽˆˆÙ]YBˆTXZ[Ú[ÜËÚ\Û™[ÜËÔ[›™\‹˜\ˆ•ÏH‰TÑœ˜[Y]ÛÜšÜËÜÚYÝØÚ]Ü\Ý™œ˜[Y]ÛÜšÈ‚ˆZÙ\ˆ\‰•È‚ˆÜ\ÝÝ\™Ù]ØX\˜ÚX\KZ[ÜËÜ™[X\ÙKÛXœÚYÝØÚ]Ü\Ý™[Xˆ‰•ËÜÚYÝØÚ]Ü\Ý‚ˆØ]ˆ‰•ËÒ[™›Ëœ\Ýˆ	ÔTÕ	ÂˆÞ[™\œÚ[ÛHŒKŒˆ[˜ÛÙ[™ÏH•U‹NÏ‚ˆQÐÕTH›Û\ÝP“PÈ‹KËÐ\KËÑTÕKŒËÑSˆˆš‹ËÝÝÝË˜\K˜ÛÛKÑËÔ›Ü\S\ÝLKŒ™‚ˆ\Ý™\œÚ[ÛHŒKŒ‚ˆXÝ‚ˆÙ^OÑ[™Q]™[ÜY[™YÚ[ÛÚÙ^O‚ˆÝš[™Ï™[ÜÝš[™Ï‚ˆÙ^OÑ[™Q^XÝ]X›OÚÙ^O‚ˆÝš[™ÏœÚYÝØÚ]Ü\ÝÜÝš[™Ï‚ˆÙ^OÑ[™RY[YšY\ÚÙ^O‚ˆÝš[™Ï˜ÛÛKœÚYÝØÚ]œÚYÝØÚ]™\›Ëœ\ÝÜÝš[™Ï‚ˆÙ^OÑ[™R[™›ÑXÝ[Û˜\žU™\œÚ[ÛÚÙ^O‚ˆÝš[™Ï‹ŒÜÝš[™Ï‚ˆÙ^OÑ[™S˜[YOÚÙ^O‚ˆÝš[™ÏœÚYÝØÚ]Ü\ÝÜÝš[™Ï‚ˆÙ^OÑ[™TXÚØYÙU\OÚÙ^O‚ˆÝš[™Ï‘“UÒÏÜÝš[™Ï‚ˆÙ^OÑ[™TÚÜ™\œÚ[Û”Ýš[™ÏÚÙ^O‚ˆÝš[™ÏŒŒKŒÜÝš[™Ï‚ˆÙ^OÑ[™U™\œÚ[ÛÚÙ^O‚ˆÝš[™ÏŒOÜÝš[™Ï‚ˆÙ^O“Z[š[][SÔÕ™\œÚ[ÛÚÙ^O‚ˆÝš[™ÏŒLËŒÜÝš[™Ï‚ˆÙXÝ‚ˆÜ\Ý‚ˆTÕˆH\Ù\ÎˆXÝ[ÛœËÝ\ØYX\Y˜XÝˆÚ]‚ˆ˜[YNˆÚYÝØÚ]Z[ÜÂˆ]ˆZ[Ú[ÜËÚ\Û™[ÜËÔ[›™\‹˜\‚ˆ[^‚ˆ[œË[ÛŽˆX[K[]\ÝˆÝ\Î‚ˆH\Ù\ÎˆXÝ[ÛœËØÚXÚÛÝ]ˆH\Ù\ÎˆÝX›ÜÚ]ËÙ›]\‹XXÝ[ÛŒ‚ˆÚ]‚ˆ›]\‹]™\œÚ[ÛŽˆ	ÞÈ[‹‘“UT—Õ‘T”ÒSÓˆ_BˆÚ[›™[ˆÝX›BˆH˜[YNˆ[œÝ[[^\[™[˜ÚY\Âˆ[ŽˆˆÝYÈ\YÙ]\]BˆÝYÈ\YÙ][œÝ[^HÛ[™ÈÛXZÙHš[š˜KXZ[ÙËXÛÛ™šYÈX™ÝËLËY]ˆX››XKY]ˆXœÙXÜ™]LKY]‚ˆH˜[YNˆ[œÝ[\Ýˆ\Ù\ÎˆÛ˜^KÜ\Ý]ÛÛÚZ[ÝX›BˆH[Žˆ›]\ˆXˆÙ]ˆH˜[YNˆZ[\Ý›Üˆ[^ˆ[ŽˆˆÙ\ÝˆØ\™ÛÈZ[K\™[X\ÙBˆH[Žˆ›]\ˆZ[[^K\™[X\ÙBˆH˜[YNˆÛÜH\ÝX‚ˆ[ŽˆˆYˆÈYˆ\ÝÝ\™Ù]Ü™[X\ÙKÛXœÚYÝØÚ]Ü\ÝœÛÈNÈ[‚ˆÜ\ÝÝ\™Ù]Ü™[X\ÙKÛXœÚYÝØÚ]Ü\ÝœÛÈZ[Û[^ÞÜ™[X\ÙKØ[™KÈYBˆšBˆH\Ù\ÎˆXÝ[ÛœËÝ\ØYX\Y˜XÝˆÚ]‚ˆ˜[YNˆÚYÝØÚ][[^ˆ]ˆZ[Û[^ÞÜ™[X\ÙKØ[™KÂ‚ˆ™[X\ÙN‚ˆ™YYÎˆØ[™›ÚYÚ[™ÝÜËXXÛÜË[^[Ü×Bˆ[œË[ÛŽˆX[K[]\ÝˆYŽˆÝ\ÕÚ]
-Ú]X‹œ™Y‹	Ü™YœËÝYÜËÉÊBˆ\›Z\ÜÚ[ÛœÎ‚ˆÛÛ[ÎˆÜš]BˆÝ\Î‚ˆH\Ù\ÎˆXÝ[ÛœËÙÝÛ›ØYX\Y˜XÝˆÚ]‚ˆ]ˆ\Y˜XÝÂˆH˜[YNˆÜ™X]HÚXÚÜÝ[\Âˆ[ŽˆˆÙ\Y˜XÝÂˆš[™ˆ]\HˆH[˜[YH	ÔÒLM”ÕSTÉÈ\š[ÛÜ^ˆ\™ÜÈLÚLMœÝ[HˆÒLM”ÕSTÂˆH˜[YNˆÜ™X]H™[X\ÙBˆ\Ù\ÎˆÛÙ›ÜËØXÝ[Û‹YÚ\™[X\ÙPŒ‚ˆÚ]‚ˆš[\Îˆˆ\Y˜XÝËÊŠ‹Ê‚ˆÙ[™\˜]WÜ™[X\ÙWÛ›Ý\ÎˆYB
+          DYLIB=rust/target/aarch64-apple-ios/release/libshadowchat_rust.dylib
+          test -f "$DYLIB"
+          nm -gU "$DYLIB" > /tmp/rust_symbols.txt
+          for sym in frb_get_rust_content_hash frb_dart_fn_deliver_output frb_pde_ffi_dispatcher_primary frb_pde_ffi_dispatcher_sync frb_init_frb_dart_api_dl frb_rust_vec_u8_new frb_rust_vec_u8_free; do
+            if ! grep -q "$sym" /tmp/rust_symbols.txt; then
+              echo "Missing Rust wire symbol: $sym"
+              exit 1
+            fi
+          done
+          echo "All Rust wire symbols found in $DYLIB"
+      - run: flutter build ios --release --no-codesign -v
+      - name: Bundle Rust framework into Runner.app
+        run: |
+          set -e
+          APP=build/ios/iphoneos/Runner.app
+          FW="$APP/Frameworks/shadowchat_rust.framework"
+          mkdir -p "$FW"
+          cp rust/target/aarch64-apple-ios/release/libshadowchat_rust.dylib "$FW/shadowchat_rust"
+          cat > "$FW/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleDevelopmentRegion</key>
+            <string>en</string>
+            <key>CFBundleExecutable</key>
+            <string>shadowchat_rust</string>
+            <key>CFBundleIdentifier</key>
+            <string>com.shadowchat.shadowchatzero.rust</string>
+            <key>CFBundleInfoDictionaryVersion</key>
+            <string>6.0</string>
+            <key>CFBundleName</key>
+            <string>shadowchat_rust</string>
+            <key>CFBundlePackageType</key>
+            <string>FMWK</string>
+            <key>CFBundleShortVersionString</key>
+            <string>0.1.0</string>
+            <key>CFBundleVersion</key>
+            <string>1</string>
+            <key>MinimumOSVersion</key>
+            <string>13.0</string>
+          </dict>
+          </plist>
+          PLIST
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shadowchat-ios
+          path: build/ios/iphoneos/Runner.app
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - run: flutter pub get
+      - name: Build Rust for Linux
+        run: |
+          cd rust
+          cargo build --release
+      - run: flutter build linux --release
+      - name: Copy Rust lib
+        run: |
+          if [ -f rust/target/release/libshadowchat_rust.so ]; then
+            cp rust/target/release/libshadowchat_rust.so build/linux/x64/release/bundle/ || true
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shadowchat-linux
+          path: build/linux/x64/release/bundle/
+
+  release:
+    needs: [android, windows, macos, linux, ios]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Create checksums
+        run: |
+          cd artifacts
+          find . -type f ! -name 'SHA256SUMS' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/**/*
+          generate_release_notes: true
