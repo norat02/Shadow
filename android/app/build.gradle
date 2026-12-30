@@ -26,6 +26,10 @@ android {
         versionName = flutter.versionName
     }
 
+    aaptOptions {
+        cruncherEnabled = false
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.debug
