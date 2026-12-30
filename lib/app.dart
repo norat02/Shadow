@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'l10n/app_localizations.dart';
 import 'services/locale_controller.dart';
 import 'theme.dart';
+import 'ui/screens/bot_settings_screen.dart';
 import 'ui/screens/chat_list_screen.dart';
 import 'ui/screens/chat_screen.dart';
 import 'ui/screens/create_group_screen.dart';
@@ -49,6 +50,7 @@ class ShadowChatApp extends StatelessWidget {
         '/qr-show': (_) => const QrShowScreen(),
         '/qr-scan': (_) => const QrScanScreen(),
         '/settings': (_) => const SettingsScreen(),
+        '/bots': (_) => const BotSettingsScreen(),
         '/keys': (_) => const KeyManagementScreen(),
       },
     );

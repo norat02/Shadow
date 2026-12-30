@@ -39,12 +39,22 @@ Kết quả `bot_token.json` chứa khóa riêng (giữ bí mật) và khóa cô
 
 ## 3. Thêm bot vào app (phía người dùng)
 
-Hiện tại app thêm liên lạc qua quét QR hoặc nhập bundle. Để thêm bot:
+Có hai cách thêm bot vào app.
+
+**Cách A — qua Cài đặt (khuyến nghị):**
+
+1. Người dùng mở app -> Cài đặt -> "Bot / API token".
+2. Dán bot token (JSON đầy đủ từ `gen_token.py`, hoặc identity bundle công khai) rồi nhấn "Lưu token".
+3. Hoặc nhấn "Tạo bot mới", nhập tên bot. App tạo token mới (gồm cả khóa riêng) và thêm bot làm liên lạc; người dùng copy token để chạy bot.
+4. Đổi token: dán token khác rồi nhấn "Lưu token". Liên lạc bot và khóa hội thoại được cập nhật theo token mới.
+5. App tính khóa hội thoại từ X25519 (shared secret -> HKDF-SHA256).
+6. Trao đổi SDP/ICE để mở kênh P2P (xem mục 5).
+
+**Cách B — quét QR:**
 
 1. Người dùng mở app -> "Quét QR" và quét mã QR do bot hiển thị (mã QR chứa identity bundle của bot).
-2. Hoặc người dùng dán identity bundle (khóa công khai) của bot vào app (nếu app hỗ trợ nhập tay).
-3. App tính khóa hội thoại từ X25519 (shared secret -> HKDF-SHA256).
-4. Trao đổi SDP/ICE để mở kênh P2P (xem mục 5).
+2. App tính khóa hội thoại từ X25519 (shared secret -> HKDF-SHA256).
+3. Trao đổi SDP/ICE để mở kênh P2P (xem mục 5).
 
 Bot cũng cần danh tính của người dùng để tính cùng khóa. Cách đơn giản nhất: bot hiển thị QR của mình; người dùng quét; sau đó app hiển thị bundle SDP; người dùng copy bundle đó và dán vào bot (hoặc ngược lại). Quy trình giống mục 6 của README.
 

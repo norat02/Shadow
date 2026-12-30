@@ -6,6 +6,7 @@ import 'crypto/crypto_service.dart';
 import 'crypto/keystore_service.dart';
 import 'crypto/key_manager.dart';
 import 'services/backup_service.dart';
+import 'services/bot_service.dart';
 import 'services/chat_service.dart';
 import 'services/contact_service.dart';
 import 'services/group_service.dart';
@@ -43,6 +44,12 @@ void main() async {
     qr: qr,
   );
   final backup = BackupService(crypto);
+  final bots = BotService(
+    keystore: keystore,
+    crypto: crypto,
+    keys: keyManager,
+    contacts: contacts,
+  );
   final localeController = LocaleController();
   final rust = RustService();
 
@@ -60,6 +67,7 @@ void main() async {
         Provider.value(value: qr),
         Provider.value(value: session),
         Provider.value(value: backup),
+        Provider.value(value: bots),
         ChangeNotifierProvider.value(value: localeController),
         Provider.value(value: rust),
       ],

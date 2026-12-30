@@ -16,6 +16,11 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         children: [
           ListTile(
+            leading: const Icon(Icons.smart_toy),
+            title: const Text('Bot / API token'),
+            onTap: () => Navigator.pushNamed(context, '/bots'),
+          ),
+          ListTile(
             leading: const Icon(Icons.vpn_key),
             title: Text(AppLocalizations.of(context).keyManagement),
             onTap: () => Navigator.pushNamed(context, '/keys'),
