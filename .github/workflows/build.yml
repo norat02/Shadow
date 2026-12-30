@@ -6,6 +6,9 @@ on:
       - 'v*'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   FLUTTER_VERSION: '3.24.5'
 
@@ -17,7 +20,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: 'stable'
+          channel: stable
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -29,10 +32,6 @@ jobs:
           echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;26.1.10909125" || true
       - run: flutter pub get
       - run: bash scripts/patch_plugins.sh
-      - name: Install codegen
-        run: cargo install flutter_rust_bridge_codegen
-      - name: Run codegen
-        run: flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml
       - name: Build Rust for Android
         run: |
           cd rust
@@ -50,22 +49,21 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: 'stable'
+          channel: stable
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
       - run: flutter pub get
-      - name: Install codegen
-        run: cargo install flutter_rust_bridge_codegen
-      - name: Run codegen
-        run: flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml
       - name: Build Rust for Windows
         run: |
           cd rust
           cargo build --release
       - run: flutter build windows --release
       - name: Copy Rust lib next to exe
+        shell: pwsh
         run: |
-          copy rust\target\release\shadowchat_rust.dll build\windows\x64\runner\Release\ 2>$null || true
+          if (Test-Path rust\target\release\shadowchat_rust.dll) {
+            Copy-Item rust\target\release\shadowchat_rust.dll build\windows\x64\runner\Release\ -Force
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: shadowchat-windows
@@ -78,14 +76,10 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: 'stable'
+          channel: stable
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
       - run: flutter pub get
-      - name: Install codegen
-        run: cargo install flutter_rust_bridge_codegen
-      - name: Run codegen
-        run: flutter_rust_bridge_codegen generate --config-file flutter_rust_bridge.yaml
       - name: Build Rust for macOS
         run: |
           cd rust
@@ -93,22 +87,61 @@ jobs:
       - run: flutter build macos --release
       - name: Copy Rust lib
         run: |
-          cp rust/target/release/libshadowchat_rust.dylib build/macos/Build/Products/Release/ || true
+          if [ -f rust/target/release/libshadowchat_rust.dylib ]; then
+            cp rust/target/release/libshadowchat_rust.dylib build/macos/Build/Products/Release/
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: shadowchat-macos
           path: build/macos/Build/Products/Release/
 
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - run: flutter pub get
+      - name: Build Rust for Linux
+        run: |
+          cd rust
+          cargo build --release
+      - run: flutter build linux --release
+      - name: Copy Rust lib
+        run: |
+          if [ -f rust/target/release/libshadowchat_rust.so ]; then
+            cp rust/target/release/libshadowchat_rust.so build/linux/x64/release/bundle/ || true
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shadowchat-linux
+          path: build/linux/x64/release/bundle/
+
   release:
-    needs: [android, windows, macos]
+    needs: [android, windows, macos, linux]
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
+      - name: Create checksums
+        run: |
+          cd artifacts
+          find . -type f ! -name 'SHA256SUMS' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
-          files: artifacts/**/*
+          files: |
+            artifacts/**/*
           generate_release_notes: true
