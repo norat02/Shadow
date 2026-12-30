@@ -17,6 +17,7 @@ import '../../services/screenshot_guard.dart';
 import '../../services/session_service.dart';
 import '../../theme.dart';
 import '../../webrtc/peer_connection_manager.dart';
+import '../widgets/forward_target.dart';
 import '../widgets/message_bubble.dart';
 
 class GroupChatScreen extends StatefulWidget {
@@ -468,11 +469,11 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     final contacts = await contactService.all();
     final groups = await groupService.groups();
     if (!mounted) return;
-    final targets = <_ForwardTarget>[];
+    final targets = <ForwardTarget>[];
     for (final c in contacts) {
       final id = 'conv_${c.id}';
       final conv = await chats.getConversation(id);
-      targets.add(_ForwardTarget(
+      targets.add(ForwardTarget(
         convId: id,
         title: c.displayName,
         isGroup: false,
@@ -484,7 +485,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       final id = 'group_${g.id}';
       if (id == conversationId) continue;
       final conv = await chats.getConversation(id);
-      targets.add(_ForwardTarget(
+      targets.add(ForwardTarget(
         convId: id,
         title: g.name,
         isGroup: true,
@@ -499,7 +500,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       );
       return;
     }
-    final chosen = await showDialog<_ForwardTarget>(
+    final chosen = await showDialog<ForwardTarget>(
       context: context,
       builder: (ctx) => SimpleDialog(
         title: const Text('Chuyển tiếp đến'),
@@ -543,6 +544,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     await chats.forwardMessage(
       source: m,
       targetConversationId: chosen.convId,
+      senderId: session.self?.id,
       forwardedFrom: fromName,
     );
     if (!mounted) return;
@@ -552,19 +554,11 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   }
 
   Future<void> _chooseTtl() async {
-    const options = <int, String>{
-      0: 'Tắt',
-      10: '10 giây',
-      60: '1 phút',
-      3600: '1 giờ',
-      86400: '1 ngày',
-      604800: '1 tuần',
-    };
     final chosen = await showDialog<int>(
       context: context,
       builder: (ctx) => SimpleDialog(
         title: const Text('Hẹn giờ xóa tin nhắn'),
-        children: options.entries
+        children: messageTtlOptions.entries
             .map((e) => SimpleDialogOption(
                   onPressed: () => Navigator.pop(ctx, e.key),
                   child: Text(
@@ -602,17 +596,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     await _syncLock();
   }
 
-  String _ttlLabel() {
-    const options = <int, String>{
-      0: 'Tắt',
-      10: '10 giây',
-      60: '1 phút',
-      3600: '1 giờ',
-      86400: '1 ngày',
-      604800: '1 tuần',
-    };
-    return options[_ttlSeconds] ?? 'Tắt';
-  }
+  String _ttlLabel() => messageTtlLabel(_ttlSeconds);
 
   Message? _findMessage(String? id) {
     if (id == null) return null;
@@ -850,22 +834,4 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       ),
     );
   }
-}
-
-class _ForwardTarget {
-  const _ForwardTarget({
-    required this.convId,
-    required this.title,
-    required this.isGroup,
-    required this.restricted,
-    this.contact,
-    this.group,
-  });
-
-  final String convId;
-  final String title;
-  final bool isGroup;
-  final bool restricted;
-  final Contact? contact;
-  final Group? group;
 }
