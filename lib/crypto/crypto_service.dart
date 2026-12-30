@@ -148,6 +148,20 @@ class CryptoService {
     return Uint8List.fromList(plain);
   }
 
+  Future<String> deriveConversationKeyB64({
+    required Uint8List sharedSecret,
+    required String info,
+  }) async {
+    final hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);
+    final derived = await hkdf.deriveKey(
+      secretKey: SecretKey(sharedSecret),
+      nonce: const <int>[],
+      info: utf8.encode(info),
+    );
+    final bytes = await derived.extractBytes();
+    return base64Encode(bytes);
+  }
+
   Uint8List randomBytes(int n) {
     final r = Random.secure();
     final out = Uint8List(n);

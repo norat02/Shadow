@@ -132,13 +132,13 @@ class KeyManager {
       myPrivateKeyB64: myPriv,
       peerPublicKeyB64: peerX25519PublicKeyB64,
     );
-    final derived = Uint8List(32);
-    for (var i = 0; i < 32; i++) {
-      derived[i] = shared[i % shared.length] ^ (conversationId.codeUnitAt(i % conversationId.length));
-    }
+    final derivedB64 = await crypto.deriveConversationKeyB64(
+      sharedSecret: shared,
+      info: conversationId,
+    );
     final ck = ConversationKey(
       conversationId: conversationId,
-      aesKeyBase64: base64Encode(derived),
+      aesKeyBase64: derivedB64,
       generation: 1,
       createdAt: DateTime.now(),
     );
@@ -153,7 +153,7 @@ class KeyManager {
 
   Future<bool> verify({
     required String publicKeyB64,
-    required Uint8List message,
+    required String message,
     required String signatureB64,
   }) =>
       crypto.ed25519Verify(
