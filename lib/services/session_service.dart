@@ -43,6 +43,12 @@ class SessionService {
   final _incoming = StreamController<Message>.broadcast();
   Stream<Message> get incoming => _incoming.stream;
 
+  final _deletions = StreamController<String>.broadcast();
+  Stream<String> get deletions => _deletions.stream;
+
+  final _settingsChanged = StreamController<String>.broadcast();
+  Stream<String> get settingsChanged => _settingsChanged.stream;
+
   final Map<String, _FileReceiveBuffer> _fileBuffers = {};
 
   SessionService({
@@ -138,6 +144,10 @@ class SessionService {
           total: env['total'] as int,
           nonceB64: env['n'] as String,
           macB64: env['m'] as String,
+          type: _inferType(env['name'] as String, env['type'] as String?),
+          replyToId: env['reply_to'] as String?,
+          forwardedFrom: env['forwarded_from'] as String?,
+          expireSeconds: (env['expire'] as int?) ?? 0,
         );
         _fileBuffers[id] = buf;
         return;
@@ -154,6 +164,28 @@ class SessionService {
           await _finalizeReceivedFile(buf);
           _fileBuffers.remove(id);
         }
+        return;
+      }
+
+      if (kind == 'msg_delete') {
+        final convId = env['conv'] as String?;
+        final msgId = env['id'] as String?;
+        if (msgId != null) {
+          await chat.deleteMessage(msgId);
+          if (convId != null) _deletions.add(convId);
+        }
+        return;
+      }
+
+      if (kind == 'chat_settings') {
+        final convId = env['conv'] as String?;
+        if (convId == null) return;
+        await chat.updateConversationSettings(
+          convId,
+          restrictSaving: env['restrict_saving'] == 1,
+          ttlSeconds: (env['ttl'] as int?) ?? 0,
+        );
+        _settingsChanged.add(convId);
         return;
       }
 
@@ -197,18 +229,25 @@ class SessionService {
         if (!ok) return;
       }
 
+      final createdAt = DateTime.fromMillisecondsSinceEpoch(env['ts'] as int);
+      final payload = _decodeTextPayload(plain);
+      final expireSeconds = (payload['expire'] as int?) ?? 0;
       final msg = Message(
         id: env['id'] as String,
         conversationId: convId,
         senderId: senderId,
         recipientId: env['to'] as String,
         type: MessageType.values.firstWhere((e) => e.name == env['type']),
-        text: plain,
-        createdAt:
-            DateTime.fromMillisecondsSinceEpoch(env['ts'] as int),
+        text: payload['text'] as String? ?? plain,
+        createdAt: createdAt,
         status: MessageStatus.delivered,
         nonceCounter: counter,
         signature: env['sig'] as String?,
+        replyToId: payload['reply_to'] as String?,
+        forwardedFrom: payload['forwarded_from'] as String?,
+        expiresAt: expireSeconds > 0
+            ? createdAt.add(Duration(seconds: expireSeconds))
+            : null,
       );
       await chat.insertMessage(msg);
       _incoming.add(msg);
@@ -308,18 +347,24 @@ class SessionService {
     final path = p.join(attachDir.path, '${buf.id}_$safeName');
     await File(path).writeAsBytes(plainBytes);
 
+    final now = DateTime.now();
     final msg = Message(
       id: buf.id,
       conversationId: buf.conversationId,
       senderId: buf.senderId,
       recipientId: buf.recipientId,
-      type: MessageType.file,
+      type: buf.type,
       attachmentPath: path,
       attachmentName: buf.name,
       attachmentSize: buf.size,
-      createdAt: DateTime.now(),
+      createdAt: now,
       status: MessageStatus.delivered,
       nonceCounter: 0,
+      replyToId: buf.replyToId,
+      forwardedFrom: buf.forwardedFrom,
+      expiresAt: buf.expireSeconds > 0
+          ? now.add(Duration(seconds: buf.expireSeconds))
+          : null,
     );
     await chat.insertMessage(msg);
     _incoming.add(msg);
@@ -328,6 +373,9 @@ class SessionService {
   Future<Message> sendText({
     required String conversationId,
     required String text,
+    String? replyToId,
+    String? forwardedFrom,
+    int expireSeconds = 0,
   }) async {
     if (self == null || activeContact == null || peer == null) {
       throw StateError('no active session');
@@ -336,8 +384,15 @@ class SessionService {
     if (ck == null) throw StateError('no conversation key');
     final counter = await chat.nextCounter(conversationId, senderId: self!.id);
     final id = _uuid.v4();
-    final enc =
-        await crypto.aesEncrypt(plaintext: text, keyB64: ck.aesKeyBase64);
+    final createdAt = DateTime.now();
+    final plainPayload = _encodeTextPayload(
+      text,
+      replyToId: replyToId,
+      forwardedFrom: forwardedFrom,
+      expireSeconds: expireSeconds,
+    );
+    final enc = await crypto.aesEncrypt(
+        plaintext: plainPayload, keyB64: ck.aesKeyBase64);
     final sigPayload = Uint8List.fromList(
         utf8.encode('$conversationId|$counter|${enc.cipherB64}'));
     final sig = await keys.sign(sigPayload);
@@ -348,7 +403,7 @@ class SessionService {
       'from': self!.id,
       'to': activeContact!.id,
       'type': MessageType.text.name,
-      'ts': DateTime.now().millisecondsSinceEpoch,
+      'ts': createdAt.millisecondsSinceEpoch,
       'counter': counter,
       'c': enc.cipherB64,
       'n': enc.nonceB64,
@@ -363,10 +418,15 @@ class SessionService {
       recipientId: activeContact!.id,
       type: MessageType.text,
       text: text,
-      createdAt: DateTime.now(),
+      createdAt: createdAt,
       status: MessageStatus.sent,
       nonceCounter: counter,
       signature: sig,
+      replyToId: replyToId,
+      forwardedFrom: forwardedFrom,
+      expiresAt: expireSeconds > 0
+          ? createdAt.add(Duration(seconds: expireSeconds))
+          : null,
     );
     await chat.insertMessage(msg);
     return msg;
@@ -375,6 +435,10 @@ class SessionService {
   Future<Message> sendFile({
     required String conversationId,
     required File file,
+    MessageType type = MessageType.file,
+    String? replyToId,
+    String? forwardedFrom,
+    int expireSeconds = 0,
   }) async {
     if (self == null || activeContact == null || peer == null) {
       throw StateError('no active session');
@@ -396,6 +460,10 @@ class SessionService {
     }
     if (chunks.isEmpty) chunks.add('');
     final id = _uuid.v4();
+    final createdAt = DateTime.now();
+    final resolvedType = type == MessageType.file
+        ? _inferType(name, null)
+        : type;
     peer!.sendText(jsonEncode({
       'kind': 'file_start',
       'id': id,
@@ -407,6 +475,10 @@ class SessionService {
       'total': chunks.length,
       'n': enc.nonceB64,
       'm': enc.macB64,
+      'type': resolvedType.name,
+      'reply_to': replyToId,
+      'forwarded_from': forwardedFrom,
+      'expire': expireSeconds,
     }));
     for (var i = 0; i < chunks.length; i++) {
       peer!.sendText(jsonEncode({
@@ -421,13 +493,18 @@ class SessionService {
       conversationId: conversationId,
       senderId: self!.id,
       recipientId: activeContact!.id,
-      type: MessageType.file,
+      type: resolvedType,
       attachmentPath: file.path,
       attachmentName: name,
       attachmentSize: bytes.length,
-      createdAt: DateTime.now(),
+      createdAt: createdAt,
       status: MessageStatus.sent,
       nonceCounter: 0,
+      replyToId: replyToId,
+      forwardedFrom: forwardedFrom,
+      expiresAt: expireSeconds > 0
+          ? createdAt.add(Duration(seconds: expireSeconds))
+          : null,
     );
     await chat.insertMessage(msg);
     return msg;
@@ -516,14 +593,24 @@ class SessionService {
     required String groupId,
     required String text,
     required List<String> memberContactIds,
+    String? replyToId,
+    String? forwardedFrom,
+    int expireSeconds = 0,
   }) async {
     if (self == null) throw StateError('no identity');
     final ck = await keys.loadConversationKey(conversationId);
     if (ck == null) throw StateError('no group key');
     final counter = await chat.nextCounter(conversationId, senderId: self!.id);
     final id = _uuid.v4();
+    final createdAt = DateTime.now();
+    final payload = _encodeTextPayload(
+      text,
+      replyToId: replyToId,
+      forwardedFrom: forwardedFrom,
+      expireSeconds: expireSeconds,
+    );
     final enc =
-        await crypto.aesEncrypt(plaintext: text, keyB64: ck.aesKeyBase64);
+        await crypto.aesEncrypt(plaintext: payload, keyB64: ck.aesKeyBase64);
     final sigPayload = Uint8List.fromList(
         utf8.encode('$conversationId|$counter|${enc.cipherB64}'));
     final sig = await keys.sign(sigPayload);
@@ -534,7 +621,7 @@ class SessionService {
       'from': self!.id,
       'to': groupId,
       'type': MessageType.text.name,
-      'ts': DateTime.now().millisecondsSinceEpoch,
+      'ts': createdAt.millisecondsSinceEpoch,
       'counter': counter,
       'c': enc.cipherB64,
       'n': enc.nonceB64,
@@ -557,10 +644,15 @@ class SessionService {
       recipientId: groupId,
       type: MessageType.text,
       text: text,
-      createdAt: DateTime.now(),
+      createdAt: createdAt,
       status: MessageStatus.sent,
       nonceCounter: counter,
       signature: sig,
+      replyToId: replyToId,
+      forwardedFrom: forwardedFrom,
+      expiresAt: expireSeconds > 0
+          ? createdAt.add(Duration(seconds: expireSeconds))
+          : null,
     );
     await chat.insertMessage(msg);
     return msg;
@@ -571,6 +663,10 @@ class SessionService {
     required String groupId,
     required File file,
     required List<String> memberContactIds,
+    MessageType type = MessageType.file,
+    String? replyToId,
+    String? forwardedFrom,
+    int expireSeconds = 0,
   }) async {
     if (self == null) throw StateError('no identity');
     final ck = await keys.loadConversationKey(conversationId);
@@ -590,6 +686,10 @@ class SessionService {
     }
     if (chunks.isEmpty) chunks.add('');
     final id = _uuid.v4();
+    final createdAt = DateTime.now();
+    final resolvedType = type == MessageType.file
+        ? _inferType(name, null)
+        : type;
     final startEnv = jsonEncode({
       'kind': 'file_start',
       'id': id,
@@ -601,6 +701,10 @@ class SessionService {
       'total': chunks.length,
       'n': enc.nonceB64,
       'm': enc.macB64,
+      'type': resolvedType.name,
+      'reply_to': replyToId,
+      'forwarded_from': forwardedFrom,
+      'expire': expireSeconds,
     });
     for (final cid in memberContactIds) {
       final pm = groupPeers[cid];
@@ -623,16 +727,131 @@ class SessionService {
       conversationId: conversationId,
       senderId: self!.id,
       recipientId: groupId,
-      type: MessageType.file,
+      type: resolvedType,
       attachmentPath: file.path,
       attachmentName: name,
       attachmentSize: bytes.length,
-      createdAt: DateTime.now(),
+      createdAt: createdAt,
       status: MessageStatus.sent,
       nonceCounter: 0,
+      replyToId: replyToId,
+      forwardedFrom: forwardedFrom,
+      expiresAt: expireSeconds > 0
+          ? createdAt.add(Duration(seconds: expireSeconds))
+          : null,
     );
     await chat.insertMessage(msg);
     return msg;
+  }
+
+  /// Sends a delete request to all connected peers of the conversation.
+  Future<void> deleteMessageEverywhere(
+      String conversationId, String messageId) async {
+    if (self == null) return;
+    final wire = jsonEncode({
+      'kind': 'msg_delete',
+      'conv': conversationId,
+      'id': messageId,
+      'from': self!.id,
+    });
+    _broadcast(conversationId, wire);
+  }
+
+  /// Sends chat settings (restrict saving, auto-delete timer) to peers.
+  Future<void> sendChatSettings({
+    required String conversationId,
+    required bool restrictSaving,
+    required int ttlSeconds,
+  }) async {
+    if (self == null) return;
+    final wire = jsonEncode({
+      'kind': 'chat_settings',
+      'conv': conversationId,
+      'from': self!.id,
+      'restrict_saving': restrictSaving ? 1 : 0,
+      'ttl': ttlSeconds,
+    });
+    _broadcast(conversationId, wire);
+  }
+
+  void _broadcast(String conversationId, String wire) {
+    try {
+      if (peer != null && activeConversationId == conversationId) {
+        peer!.sendText(wire);
+      }
+    } catch (_) {}
+    for (final entry in groupPeers.entries) {
+      if (groupPeerConversations[entry.key] == conversationId) {
+        try {
+          entry.value.sendText(wire);
+        } catch (_) {}
+      }
+    }
+  }
+
+  String _encodeTextPayload(
+    String text, {
+    String? replyToId,
+    String? forwardedFrom,
+    int expireSeconds = 0,
+  }) {
+    if (replyToId == null && forwardedFrom == null && expireSeconds == 0) {
+      return text;
+    }
+    return jsonEncode({
+      '_sc': 1,
+      'text': text,
+      if (replyToId != null) 'reply_to': replyToId,
+      if (forwardedFrom != null) 'forwarded_from': forwardedFrom,
+      if (expireSeconds > 0) 'expire': expireSeconds,
+    });
+  }
+
+  Map<String, dynamic> _decodeTextPayload(String plain) {
+    try {
+      final decoded = jsonDecode(plain);
+      if (decoded is Map<String, dynamic> && decoded['_sc'] == 1) {
+        return decoded;
+      }
+    } catch (_) {}
+    return {'text': plain};
+  }
+
+  MessageType _inferType(String name, String? hint) {
+    if (hint != null) {
+      for (final t in MessageType.values) {
+        if (t.name == hint) return t;
+      }
+    }
+    final ext = p.extension(name).toLowerCase();
+    if (ext == '.jpg' ||
+        ext == '.jpeg' ||
+        ext == '.png' ||
+        ext == '.gif' ||
+        ext == '.webp' ||
+        ext == '.bmp' ||
+        ext == '.heic') {
+      return MessageType.image;
+    }
+    if (ext == '.mp4' ||
+        ext == '.mov' ||
+        ext == '.mkv' ||
+        ext == '.avi' ||
+        ext == '.webm' ||
+        ext == '.3gp' ||
+        ext == '.m4v') {
+      return MessageType.video;
+    }
+    if (ext == '.mp3' ||
+        ext == '.m4a' ||
+        ext == '.aac' ||
+        ext == '.ogg' ||
+        ext == '.opus' ||
+        ext == '.wav' ||
+        ext == '.flac') {
+      return MessageType.voice;
+    }
+    return MessageType.file;
   }
 
   Future<void> disposeGroupPeer(String contactId) async {
@@ -656,6 +875,10 @@ class _FileReceiveBuffer {
   final int total;
   final String nonceB64;
   final String macB64;
+  final MessageType type;
+  final String? replyToId;
+  final String? forwardedFrom;
+  final int expireSeconds;
   final Map<int, String> chunks = {};
   int received = 0;
 
@@ -669,5 +892,9 @@ class _FileReceiveBuffer {
     required this.total,
     required this.nonceB64,
     required this.macB64,
+    this.type = MessageType.file,
+    this.replyToId,
+    this.forwardedFrom,
+    this.expireSeconds = 0,
   });
 }
