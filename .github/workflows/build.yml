@@ -194,7 +194,16 @@ jobs:
               try:
                   with open(f) as fh:
                       lines = fh.readlines()
-                  logs += f"\n===== {f} (tail) =====\n" + "".join(lines[-120:])
+                  logs += f"\n===== {f} (tail) =====\n" + "".join(lines[-80:])
+                  errs = [i for i,l in enumerate(lines) if 'error:' in l.lower() or 'CompileStoryboard' in l or 'Failed to build' in l]
+                  if errs:
+                      logs += f"\n===== {f} (errors) =====\n"
+                      shown=set()
+                      for i in errs[:40]:
+                          for j in range(max(0,i-6), min(len(lines), i+12)):
+                              if j not in shown:
+                                  shown.add(j)
+                                  logs += lines[j]
               except FileNotFoundError:
                   pass
           body = f"## {os.environ['JOB']} failure\n\n```\n{logs}\n```"
