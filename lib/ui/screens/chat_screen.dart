@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -7,11 +8,17 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/contact.dart';
+import '../../models/conversation.dart';
+import '../../models/group.dart';
 import '../../models/message.dart';
 import '../../services/chat_service.dart';
+import '../../services/contact_service.dart';
+import '../../services/group_service.dart';
+import '../../services/screenshot_guard.dart';
 import '../../services/session_service.dart';
 import '../../theme.dart';
 import '../../webrtc/peer_connection_manager.dart';
+import '../widgets/message_bubble.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
@@ -27,6 +34,16 @@ class _ChatScreenState extends State<ChatScreen> {
   List<Message> _msgs = [];
   P2PState _state = P2PState.idle;
   bool _ready = false;
+  Message? _replyTo;
+  int _ttlSeconds = 0;
+  bool _restrictSaving = false;
+  bool _locked = false;
+  Timer? _expiryTimer;
+  StreamSubscription<Message>? _incomingSub;
+  StreamSubscription<String>? _deletionSub;
+  StreamSubscription<String>? _settingSub;
+  late ChatService _chat;
+  ScreenshotGuard? _guard;
 
   @override
   void didChangeDependencies() {
@@ -36,14 +53,62 @@ class _ChatScreenState extends State<ChatScreen> {
         ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
     contact = args['contact'] as Contact;
     conversationId = args['conversationId'] as String;
+    _chat = context.read<ChatService>();
+    _guard = context.read<ScreenshotGuard>();
     _ready = true;
     _load();
     _startSession();
+    _expiryTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => _purgeExpired(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _expiryTimer?.cancel();
+    _incomingSub?.cancel();
+    _deletionSub?.cancel();
+    _settingSub?.cancel();
+    if (_locked) _guard?.popLock();
+    _input.dispose();
+    _scroll.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
-    final msgs = await context.read<ChatService>().messagesFor(conversationId);
-    setState(() => _msgs = msgs);
+    await _chat.deleteExpired(conversationId);
+    final conv = await _chat.getConversation(conversationId);
+    final msgs = await _chat.messagesFor(conversationId);
+    if (!mounted) return;
+    setState(() {
+      _msgs = msgs;
+      _ttlSeconds = conv?.ttlSeconds ?? 0;
+      _restrictSaving = conv?.restrictSaving ?? false;
+    });
+    await _syncLock();
+  }
+
+  Future<void> _syncLock() async {
+    if (_restrictSaving && !_locked) {
+      _locked = true;
+      await _guard?.pushLock();
+    } else if (!_restrictSaving && _locked) {
+      _locked = false;
+      await _guard?.popLock();
+    }
+  }
+
+  Future<void> _purgeExpired() async {
+    if (!mounted) return;
+    final now = DateTime.now();
+    final hasExpired = _msgs.any(
+      (m) => m.expiresAt != null && !m.expiresAt!.isAfter(now),
+    );
+    if (!hasExpired) return;
+    await _chat.deleteExpired(conversationId);
+    final msgs = await _chat.messagesFor(conversationId);
+    if (mounted) setState(() => _msgs = msgs);
   }
 
   Future<void> _startSession() async {
@@ -56,10 +121,25 @@ class _ChatScreenState extends State<ChatScreen> {
       onLocalIce: (_) {},
     );
     await session.createOffer();
-    session.incoming.listen((m) {
+    _incomingSub = session.incoming.listen((m) {
       if (m.conversationId == conversationId && mounted) {
         setState(() => _msgs = [..._msgs, m]);
       }
+    });
+    _deletionSub = session.deletions.listen((convId) async {
+      if (convId != conversationId || !mounted) return;
+      final msgs = await _chat.messagesFor(conversationId);
+      if (mounted) setState(() => _msgs = msgs);
+    });
+    _settingSub = session.settingsChanged.listen((convId) async {
+      if (convId != conversationId || !mounted) return;
+      final conv = await _chat.getConversation(conversationId);
+      if (conv == null || !mounted) return;
+      setState(() {
+        _ttlSeconds = conv.ttlSeconds;
+        _restrictSaving = conv.restrictSaving;
+      });
+      await _syncLock();
     });
   }
 
@@ -105,7 +185,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 if (text.startsWith('{') || _looksLikeBase64Bundle(text)) {
                   await session.applyRemoteBundle(text);
                 } else {
-                  await session.handleRemoteDescription(text, typeCtrl.text.trim());
+                  await session
+                      .handleRemoteDescription(text, typeCtrl.text.trim());
                 }
               } catch (_) {}
               if (ctx.mounted) Navigator.pop(ctx);
@@ -134,32 +215,340 @@ class _ChatScreenState extends State<ChatScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
     try {
-      final msg =
-          await session.sendText(conversationId: conversationId, text: text);
-      setState(() => _msgs = [..._msgs, msg]);
+      final msg = await session.sendText(
+        conversationId: conversationId,
+        text: text,
+        replyToId: _replyTo?.id,
+        expireSeconds: _ttlSeconds,
+      );
+      setState(() {
+        _msgs = [..._msgs, msg];
+        _replyTo = null;
+      });
     } catch (e) {
       messenger.showSnackBar(
           SnackBar(content: Text(l10n.sendError(e.toString()))));
     }
   }
 
-  Future<void> _sendFile() async {
+  Future<void> _pickAndSend(MessageType kind) async {
     final session = context.read<SessionService>();
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
-    final res = await FilePicker.platform.pickFiles();
+    final res = await FilePicker.platform.pickFiles(
+      type: kind == MessageType.image
+          ? FileType.image
+          : kind == MessageType.video
+              ? FileType.video
+              : kind == MessageType.voice
+                  ? FileType.audio
+                  : FileType.any,
+    );
     if (res == null || res.files.isEmpty) return;
     final path = res.files.first.path;
     if (path == null) return;
-    final file = File(path);
     try {
       final msg = await session.sendFile(
-          conversationId: conversationId, file: file);
-      setState(() => _msgs = [..._msgs, msg]);
+        conversationId: conversationId,
+        file: File(path),
+        type: kind,
+        replyToId: _replyTo?.id,
+        expireSeconds: _ttlSeconds,
+      );
+      setState(() {
+        _msgs = [..._msgs, msg];
+        _replyTo = null;
+      });
     } catch (e) {
       messenger.showSnackBar(
           SnackBar(content: Text(l10n.sendError(e.toString()))));
     }
+  }
+
+  Future<void> _showAttachSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.image_outlined),
+              title: const Text('Ảnh'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickAndSend(MessageType.image);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.videocam_outlined),
+              title: const Text('Video'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickAndSend(MessageType.video);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.mic_none),
+              title: const Text('Âm thanh'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickAndSend(MessageType.voice);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.insert_drive_file_outlined),
+              title: const Text('Tệp'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickAndSend(MessageType.file);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showMessageMenu(Message m) async {
+    final isMe = m.senderId == context.read<SessionService>().self?.id;
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.reply),
+              title: const Text('Trả lời'),
+              onTap: () {
+                Navigator.pop(ctx);
+                setState(() => _replyTo = m);
+              },
+            ),
+            ListTile(
+              leading: Icon(_restrictSaving ? Icons.lock_outline : Icons.shortcut),
+              title: const Text('Chuyển tiếp'),
+              subtitle:
+                  _restrictSaving ? const Text('Nội dung được bảo vệ') : null,
+              enabled: !_restrictSaving,
+              onTap: _restrictSaving ? null : () {
+                Navigator.pop(ctx);
+                _forward(m);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline),
+              title: const Text('Xóa cho tôi'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _deleteMessage(m, forAll: false);
+              },
+            ),
+            if (isMe)
+              ListTile(
+                leading: Icon(Icons.delete_forever,
+                    color: Theme.of(context).colorScheme.error),
+                title: Text('Xóa cho mọi người',
+                    style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _deleteMessage(m, forAll: true);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _deleteMessage(Message m, {required bool forAll}) async {
+    final session = context.read<SessionService>();
+    await _chat.deleteMessage(m.id);
+    if (forAll) {
+      await session.deleteMessageEverywhere(conversationId, m.id);
+    }
+    if (!mounted) return;
+    setState(() {
+      _msgs = _msgs.where((e) => e.id != m.id).toList();
+      if (_replyTo?.id == m.id) _replyTo = null;
+    });
+  }
+
+  Future<void> _forward(Message m) async {
+    if (_restrictSaving) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Không thể chuyển tiếp: nội dung được bảo vệ')),
+      );
+      return;
+    }
+    final chats = context.read<ChatService>();
+    final contactService = context.read<ContactService>();
+    final groupService = context.read<GroupService>();
+    final session = context.read<SessionService>();
+    final contacts = await contactService.all();
+    final groups = await groupService.groups();
+    if (!mounted) return;
+    final targets = <_ForwardTarget>[];
+    for (final c in contacts) {
+      final id = 'conv_${c.id}';
+      if (id == conversationId) continue;
+      final conv = await chats.getConversation(id);
+      targets.add(_ForwardTarget(
+        convId: id,
+        title: c.displayName,
+        isGroup: false,
+        restricted: conv?.restrictSaving ?? false,
+        contact: c,
+      ));
+    }
+    for (final g in groups) {
+      final id = 'group_${g.id}';
+      if (id == conversationId) continue;
+      final conv = await chats.getConversation(id);
+      targets.add(_ForwardTarget(
+        convId: id,
+        title: g.name,
+        isGroup: true,
+        restricted: conv?.restrictSaving ?? false,
+        group: g,
+      ));
+    }
+    if (!mounted) return;
+    if (targets.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Chưa có cuộc trò chuyện để chuyển tiếp')),
+      );
+      return;
+    }
+    final chosen = await showDialog<_ForwardTarget>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Chuyển tiếp đến'),
+        children: targets
+            .map((t) => SimpleDialogOption(
+                  onPressed:
+                      t.restricted ? null : () => Navigator.pop(ctx, t),
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: CircleAvatar(
+                      backgroundColor:
+                          ShadowTheme.avatarColor(t.title),
+                      child: Icon(
+                        t.isGroup ? Icons.group : Icons.person,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                    ),
+                    title: Text(t.title),
+                    subtitle: t.restricted
+                        ? const Text('Không thể chuyển tiếp (cấm lưu nội dung)')
+                        : null,
+                  ),
+                ))
+            .toList(),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    if (chosen.restricted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Không thể chuyển tiếp: nội dung được bảo vệ')),
+      );
+      return;
+    }
+    final existing = await chats.getConversation(chosen.convId);
+    if (existing == null) {
+      await chats.upsertConversation(Conversation(
+        id: chosen.convId,
+        contactId: chosen.contact?.id,
+        groupId: chosen.group?.id,
+        isGroup: chosen.isGroup,
+      ));
+    }
+    final self = session.self;
+    final fromName = m.senderId == self?.id ? 'Bạn' : contact.displayName;
+    await chats.forwardMessage(
+      source: m,
+      targetConversationId: chosen.convId,
+      forwardedFrom: fromName,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Đã chuyển tiếp đến ${chosen.title}')),
+    );
+  }
+
+  Future<void> _chooseTtl() async {
+    const options = <int, String>{
+      0: 'Tắt',
+      10: '10 giây',
+      60: '1 phút',
+      3600: '1 giờ',
+      86400: '1 ngày',
+      604800: '1 tuần',
+    };
+    final chosen = await showDialog<int>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Hẹn giờ xóa tin nhắn'),
+        children: options.entries
+            .map((e) => SimpleDialogOption(
+                  onPressed: () => Navigator.pop(ctx, e.key),
+                  child: Text(
+                    e.key == _ttlSeconds ? '${e.value} ✓' : e.value,
+                  ),
+                ))
+            .toList(),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    final session = context.read<SessionService>();
+    await _chat.updateConversationSettings(conversationId, ttlSeconds: chosen);
+    await session.sendChatSettings(
+      conversationId: conversationId,
+      restrictSaving: _restrictSaving,
+      ttlSeconds: chosen,
+    );
+    if (mounted) setState(() => _ttlSeconds = chosen);
+  }
+
+  Future<void> _toggleRestrictSaving() async {
+    final next = !_restrictSaving;
+    final session = context.read<SessionService>();
+    await _chat.updateConversationSettings(
+      conversationId,
+      restrictSaving: next,
+    );
+    await session.sendChatSettings(
+      conversationId: conversationId,
+      restrictSaving: next,
+      ttlSeconds: _ttlSeconds,
+    );
+    if (!mounted) return;
+    setState(() => _restrictSaving = next);
+    await _syncLock();
+  }
+
+  String _ttlLabel() {
+    const options = <int, String>{
+      0: 'Tắt',
+      10: '10 giây',
+      60: '1 phút',
+      3600: '1 giờ',
+      86400: '1 ngày',
+      604800: '1 tuần',
+    };
+    return options[_ttlSeconds] ?? 'Tắt';
+  }
+
+  Message? _findMessage(String? id) {
+    if (id == null) return null;
+    for (final m in _msgs) {
+      if (m.id == id) return m;
+    }
+    return null;
   }
 
   @override
@@ -188,14 +577,24 @@ class _ChatScreenState extends State<ChatScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    contact.displayName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          contact.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (_restrictSaving) ...[
+                        const SizedBox(width: 4),
+                        const Icon(Icons.lock, size: 14),
+                      ],
+                    ],
                   ),
                   Text(
                     _statusLabel(),
@@ -227,16 +626,86 @@ class _ChatScreenState extends State<ChatScreen> {
             tooltip: 'Manual connect',
             onPressed: _openConnectDialog,
           ),
+          PopupMenuButton<String>(
+            onSelected: (value) {
+              if (value == 'ttl') _chooseTtl();
+              if (value == 'restrict') _toggleRestrictSaving();
+            },
+            itemBuilder: (ctx) => [
+              PopupMenuItem(
+                value: 'ttl',
+                child: Text('Hẹn giờ xóa: ${_ttlLabel()}'),
+              ),
+              PopupMenuItem(
+                value: 'restrict',
+                child: Text(
+                  _restrictSaving
+                      ? 'Bỏ cấm lưu nội dung'
+                      : 'Cấm lưu nội dung',
+                ),
+              ),
+            ],
+          ),
         ],
       ),
       body: Column(
         children: [
+          if (_restrictSaving)
+            Container(
+              width: double.infinity,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Row(
+                children: [
+                  const Icon(Icons.lock_outline, size: 14),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Nội dung được bảo vệ: không thể chuyển tiếp hoặc chụp màn hình',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: ShadowTheme.mutedOf(context),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (_ttlSeconds > 0)
+            Container(
+              width: double.infinity,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Row(
+                children: [
+                  const Icon(Icons.timer_outlined, size: 14),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Tin nhắn mới tự xóa sau ${_ttlLabel()}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: ShadowTheme.mutedOf(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           Expanded(
             child: ListView.builder(
               controller: _scroll,
               padding: const EdgeInsets.symmetric(vertical: 8),
               itemCount: _msgs.length,
-              itemBuilder: (ctx, i) => _bubble(_msgs[i]),
+              itemBuilder: (ctx, i) {
+                final m = _msgs[i];
+                final isMe =
+                    m.senderId == (context.read<SessionService>().self?.id);
+                return MessageBubble(
+                  message: m,
+                  isMe: isMe,
+                  replyTo: _findMessage(m.replyToId),
+                  onLongPress: () => _showMessageMenu(m),
+                );
+              },
             ),
           ),
           _inputBar(),
@@ -279,151 +748,112 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  String _time(DateTime dt) {
-    String two(int n) => n.toString().padLeft(2, '0');
-    return '${two(dt.hour)}:${two(dt.minute)}';
-  }
-
-  Widget _bubble(Message m) {
-    final isMe = m.senderId == (context.read<SessionService>().self?.id);
-    final radius = BorderRadius.only(
-      topLeft: const Radius.circular(16),
-      topRight: const Radius.circular(16),
-      bottomLeft: Radius.circular(isMe ? 16 : 4),
-      bottomRight: Radius.circular(isMe ? 4 : 16),
-    );
-    return Align(
-      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.78,
-        ),
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-          padding: const EdgeInsets.fromLTRB(12, 8, 10, 6),
-          decoration: BoxDecoration(
-            color: isMe
-                ? ShadowTheme.bubbleOutOf(context)
-                : ShadowTheme.bubbleInOf(context),
-            borderRadius: radius,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: m.type == MessageType.file
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.insert_drive_file_outlined,
-                            color: ShadowTheme.bubbleTimeOf(context),
-                            size: 20,
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              m.attachmentName ?? 'file',
-                              style: TextStyle(color: ShadowTheme.bubbleTextOf(context)),
-                            ),
-                          ),
-                          if (m.attachmentSize != null)
-                            Text(
-                              ' (${m.attachmentSize} B)',
-                              style: TextStyle(
-                                color: ShadowTheme.bubbleTimeOf(context),
-                                fontSize: 11,
-                              ),
-                            ),
-                        ],
-                      )
-                    : Text(
-                        m.text ?? '',
-                        style: TextStyle(
-                          color: ShadowTheme.bubbleTextOf(context),
-                          fontSize: 15,
-                          height: 1.3,
-                        ),
-                      ),
-              ),
-              const SizedBox(height: 2),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    _time(m.createdAt),
-                    style: TextStyle(
-                      color: ShadowTheme.bubbleTimeOf(context),
-                      fontSize: 11,
-                    ),
-                  ),
-                  if (isMe) ...[
-                    const SizedBox(width: 4),
-                    Icon(
-                      m.status == MessageStatus.read
-                          ? Icons.done_all
-                          : m.status == MessageStatus.failed
-                              ? Icons.error_outline
-                              : Icons.done,
-                      size: 14,
-                      color: m.status == MessageStatus.read
-                          ? (ShadowTheme.isDark(context)
-                              ? ShadowTheme.neon
-                              : ShadowTheme.purple)
-                          : ShadowTheme.bubbleTimeOf(context),
-                    ),
-                  ],
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _inputBar() {
     return Container(
       color: ShadowTheme.surfaceOf(context),
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.attach_file),
-                color: ShadowTheme.mutedOf(context),
-                onPressed: _sendFile,
-              ),
-              Expanded(
-                child: TextField(
-                  controller: _input,
-                  minLines: 1,
-                  maxLines: 5,
-                  textInputAction: TextInputAction.newline,
-                  decoration: InputDecoration(
-                    hintText: AppLocalizations.of(context).messageHint,
-                    isDense: true,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_replyTo != null)
+              Container(
+                margin: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+                padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+                decoration: BoxDecoration(
+                  color: ShadowTheme.cardOf(context),
+                  borderRadius: BorderRadius.circular(10),
+                  border: const Border(
+                    left: BorderSide(color: ShadowTheme.purple, width: 3),
                   ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              IconButton.filled(
-                onPressed: _send,
-                style: IconButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  foregroundColor: Colors.white,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(
+                            'Đang trả lời',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: ShadowTheme.purple,
+                            ),
+                          ),
+                          Text(
+                            messagePreview(_replyTo!),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.close, size: 18),
+                      onPressed: () => setState(() => _replyTo = null),
+                    ),
+                  ],
                 ),
-                icon: const Icon(Icons.send, size: 20),
               ),
-            ],
-          ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.attach_file),
+                    color: ShadowTheme.mutedOf(context),
+                    onPressed: _showAttachSheet,
+                  ),
+                  Expanded(
+                    child: TextField(
+                      controller: _input,
+                      minLines: 1,
+                      maxLines: 5,
+                      textInputAction: TextInputAction.newline,
+                      decoration: InputDecoration(
+                        hintText: AppLocalizations.of(context).messageHint,
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  IconButton.filled(
+                    onPressed: _send,
+                    style: IconButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      foregroundColor: Colors.white,
+                    ),
+                    icon: const Icon(Icons.send, size: 20),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+class _ForwardTarget {
+  const _ForwardTarget({
+    required this.convId,
+    required this.title,
+    required this.isGroup,
+    required this.restricted,
+    this.contact,
+    this.group,
+  });
+
+  final String convId;
+  final String title;
+  final bool isGroup;
+  final bool restricted;
+  final Contact? contact;
+  final Group? group;
 }
