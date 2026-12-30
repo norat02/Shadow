@@ -34,6 +34,8 @@ jobs:
       - name: Install Android NDK
         run: |
           echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;26.1.10909125" || true
+      - name: Restore Android resources
+        run: flutter create --platforms=android --project-name shadowchat_zero_max .
       - run: flutter pub get
       - run: bash scripts/patch_plugins.sh
       - name: Build Rust for Android
@@ -56,6 +58,8 @@ jobs:
           channel: stable
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
+      - name: Restore Windows resources
+        run: flutter create --platforms=windows --project-name shadowchat_zero_max .
       - run: flutter pub get
       - name: Build Rust for Windows
         run: |
@@ -84,7 +88,7 @@ jobs:
       - name: Restore macOS Xcode project
         run: |
           if [ ! -f macos/Runner.xcodeproj/project.pbxproj ]; then
-            flutter create --platforms=macos .
+            flutter create --platforms=macos --project-name shadowchat_zero_max .
           fi
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -115,7 +119,7 @@ jobs:
       - name: Restore iOS Xcode project
         run: |
           if [ ! -f ios/Runner.xcodeproj/project.pbxproj ]; then
-            flutter create --platforms=ios .
+            flutter create --platforms=ios --project-name shadowchat_zero_max .
           fi
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable

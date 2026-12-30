@@ -6,6 +6,10 @@ set(APPLICATION_ID "com.shadowchat.shadowchat_zero_max")
 
 cmake_policy(SET CMP0063 NEW)
 
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  add_compile_options(-Wno-deprecated-literal-operator)
+endif()
+
 set(CMAKE_INSTALL_RPATH "$ORIGIN/lib")
 
 if(FLUTTER_TARGET_PLATFORM_SYSROOT)
