@@ -17,6 +17,7 @@ import 'ui/screens/login_screen.dart';
 import 'ui/screens/qr_scan_screen.dart';
 import 'ui/screens/qr_show_screen.dart';
 import 'ui/screens/settings_screen.dart';
+import 'ui/widgets/auto_lock_gate.dart';
 import 'ui/screens/splash_screen.dart';
 
 class ShadowChatApp extends StatelessWidget {
@@ -26,7 +27,8 @@ class ShadowChatApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final locale = context.watch<LocaleController>().locale;
     final themeMode = context.watch<ThemeController>().mode;
-    return MaterialApp(
+    return AutoLockGate(
+      child: MaterialApp(
       title: 'ShadowChat Zero MAX',
       debugShowCheckedModeBanner: false,
       theme: ShadowTheme.light(),
@@ -59,6 +61,7 @@ class ShadowChatApp extends StatelessWidget {
         '/encryption-code': (_) => const EncryptionCodeScreen(),
         '/keys': (_) => const KeyManagementScreen(),
       },
+      ),
     );
   }
 }

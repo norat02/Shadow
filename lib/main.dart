@@ -16,6 +16,7 @@ import 'services/session_service.dart';
 import 'services/locale_controller.dart';
 import 'services/theme_controller.dart';
 import 'services/rust_service.dart';
+import 'services/auto_lock_service.dart';
 import 'services/screenshot_guard.dart';
 import 'storage/database_service.dart';
 import 'frb_generated.dart';
@@ -54,6 +55,8 @@ void main() async {
   );
   final screenshotGuard = ScreenshotGuard(keystore);
   await screenshotGuard.init();
+  final autoLock = AutoLockService(keystore);
+  await autoLock.init();
   final localeController = LocaleController();
   final themeController = ThemeController(keystore: keystore);
   await themeController.load();
@@ -75,6 +78,7 @@ void main() async {
         Provider.value(value: backup),
         Provider.value(value: bots),
         Provider.value(value: screenshotGuard),
+        ChangeNotifierProvider.value(value: autoLock),
         ChangeNotifierProvider.value(value: localeController),
         ChangeNotifierProvider.value(value: themeController),
         Provider.value(value: rust),
