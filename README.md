@@ -52,7 +52,7 @@ shadowchat_zero_max/
 
 ## 3c. Tải app cho từng nền tảng
 
-Workflow `.github/workflows/build.yml` tạo artifact cho Android, Windows, macOS, Linux. Kích hoạt thủ công: tab Actions -> "Build and Release" -> Run workflow.
+Workflow `.github/workflows/build.yml` tạo artifact cho Android, Windows, macOS, Linux, iOS. Kích hoạt thủ công: tab Actions -> "Build and Release" -> Run workflow.
 
 Bản phát hành: https://github.com/norat02/Shadow/releases
 
@@ -66,8 +66,8 @@ Lưu ý: bản release hiện có thể chưa có file đính kèm. Khi đó dù
 
 ### iPhone / iPad (iOS)
 
-- Chưa có trong CI. Cần Mac + Xcode.
-- `flutter pub get`, `cd ios && pod install`, `flutter build ios --release`.
+- Tải artifact `shadowchat-ios` trong tab Actions (file `Runner.app`, chưa ký). Artifact này chỉ dùng để build/ký tiếp bằng Xcode; không cài trực tiếp lên máy.
+- Hoặc build trên Mac: `flutter pub get`, `cd ios && pod install`, `flutter build ios --release --no-codesign`.
 - Mở `ios/Runner.xcworkspace` bằng Xcode, chọn Team ký (Apple ID/Developer), chọn thiết bị iPhone/iPad rồi Run.
 - Cài lên iPhone/iPad thật cần tài khoản Apple Developer (hoặc dùng TestFlight để chia sẻ).
 
