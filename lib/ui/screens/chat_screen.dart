@@ -353,7 +353,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 onTap: () {
                   Navigator.pop(ctx);
-                  _deleteMessage(m, forAll: false);
+                  _deleteMessage(m, forAll: true);
                 },
               ),
           ],
