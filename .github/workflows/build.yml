@@ -34,14 +34,17 @@ jobs:
         run: cargo install cargo-ndk
       - name: Install Android NDK
         run: |
-          echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;26.1.10909125" || true
+          echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;26.1.10909125"
       - run: flutter pub get
       - run: bash scripts/patch_plugins.sh
       - name: Build Rust for Android
         run: |
+          set -o pipefail
           cd rust
           cargo ndk -t arm64-v8a -o ../android/app/src/main/jniLibs build --release 2>&1 | tee ../rust_android.log
-      - run: flutter build apk --release --target-platform android-arm64 2>&1 | tee flutter_android.log
+      - run: |
+          set -o pipefail
+          flutter build apk --release --target-platform android-arm64 2>&1 | tee flutter_android.log
       - name: Report failure
         if: failure()
         env:
@@ -84,6 +87,7 @@ jobs:
         run: |
           if [ ! -f windows/runner/resources/app_icon.ico ]; then
             flutter create --platforms=windows --project-name shadowchat_zero_max .
+            git checkout -- windows
           fi
       - run: flutter pub get
       - name: Build Rust for Windows
@@ -146,6 +150,7 @@ jobs:
       - run: flutter pub get
       - name: Build Rust for iOS
         run: |
+          set -o pipefail
           cd rust
           cargo build --release --lib --target aarch64-apple-ios 2>&1 | tee ../rust_ios.log
       - name: Verify Rust wire symbols
@@ -161,7 +166,9 @@ jobs:
             fi
           done
           echo "All Rust wire symbols found in $DYLIB"
-      - run: flutter build ios --release --no-codesign -v 2>&1 | tee flutter_ios.log
+      - run: |
+          set -o pipefail
+          flutter build ios --release --no-codesign -v 2>&1 | tee flutter_ios.log
       - name: Report failure
         if: failure()
         env:
@@ -214,9 +221,12 @@ jobs:
       - run: flutter pub get
       - name: Build Rust for Linux
         run: |
+          set -o pipefail
           cd rust
           cargo build --release 2>&1 | tee ../rust_linux.log
-      - run: flutter build linux --release 2>&1 | tee flutter_linux.log
+      - run: |
+          set -o pipefail
+          flutter build linux --release 2>&1 | tee flutter_linux.log
       - name: Report failure
         if: failure()
         env:
@@ -242,7 +252,7 @@ jobs:
       - name: Copy Rust lib
         run: |
           if [ -f rust/target/release/libshadowchat_rust.so ]; then
-            cp rust/target/release/libshadowchat_rust.so build/linux/x64/release/bundle/ || true
+            cp rust/target/release/libshadowchat_rust.so build/linux/x64/release/bundle/
           fi
       - uses: actions/upload-artifact@v4
         with:
