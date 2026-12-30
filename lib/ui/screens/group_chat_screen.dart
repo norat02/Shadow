@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -12,8 +13,11 @@ import '../../models/message.dart';
 import '../../services/chat_service.dart';
 import '../../services/contact_service.dart';
 import '../../services/group_service.dart';
+import '../../services/screenshot_guard.dart';
 import '../../services/session_service.dart';
+import '../../theme.dart';
 import '../../webrtc/peer_connection_manager.dart';
+import '../widgets/message_bubble.dart';
 
 class GroupChatScreen extends StatefulWidget {
   const GroupChatScreen({super.key});
@@ -30,6 +34,16 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   List<Message> _msgs = [];
   final Map<String, P2PState> _memberState = {};
   bool _ready = false;
+  Message? _replyTo;
+  int _ttlSeconds = 0;
+  bool _restrictSaving = false;
+  bool _locked = false;
+  Timer? _expiryTimer;
+  StreamSubscription<Message>? _incomingSub;
+  StreamSubscription<String>? _deletionSub;
+  StreamSubscription<String>? _settingSub;
+  late ChatService _chat;
+  ScreenshotGuard? _guard;
 
   @override
   void didChangeDependencies() {
@@ -39,17 +53,36 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
         ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
     group = args['group'] as Group;
     conversationId = 'group_${group.id}';
+    _chat = context.read<ChatService>();
+    _guard = context.read<ScreenshotGuard>();
     _ready = true;
     _load();
     _startSession();
+    _expiryTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => _purgeExpired(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _expiryTimer?.cancel();
+    _incomingSub?.cancel();
+    _deletionSub?.cancel();
+    _settingSub?.cancel();
+    if (_locked) _guard?.popLock();
+    _input.dispose();
+    _scroll.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
-    final chatService = context.read<ChatService>();
     final groupService = context.read<GroupService>();
     final contactService = context.read<ContactService>();
     final keys = context.read<SessionService>().keys;
-    final msgs = await chatService.messagesFor(conversationId);
+    await _chat.deleteExpired(conversationId);
+    final conv = await _chat.getConversation(conversationId);
+    final msgs = await _chat.messagesFor(conversationId);
     final memberIds = await groupService.memberIds(group.id);
     final contacts = <Contact>[];
     for (final id in memberIds) {
@@ -60,11 +93,12 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     setState(() {
       _msgs = msgs;
       _members = contacts;
+      _ttlSeconds = conv?.ttlSeconds ?? 0;
+      _restrictSaving = conv?.restrictSaving ?? false;
     });
     // ensure conversation exists
-    final conv = await chatService.getConversation(conversationId);
     if (conv == null) {
-      await chatService.upsertConversation(Conversation(
+      await _chat.upsertConversation(Conversation(
         id: conversationId,
         groupId: group.id,
         isGroup: true,
@@ -76,6 +110,29 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     if (ck == null && me != null && me.id == group.ownerId) {
       await keys.createConversationKey(conversationId);
     }
+    await _syncLock();
+  }
+
+  Future<void> _syncLock() async {
+    if (_restrictSaving && !_locked) {
+      _locked = true;
+      await _guard?.pushLock();
+    } else if (!_restrictSaving && _locked) {
+      _locked = false;
+      await _guard?.popLock();
+    }
+  }
+
+  Future<void> _purgeExpired() async {
+    if (!mounted) return;
+    final now = DateTime.now();
+    final hasExpired = _msgs.any(
+      (m) => m.expiresAt != null && !m.expiresAt!.isAfter(now),
+    );
+    if (!hasExpired) return;
+    await _chat.deleteExpired(conversationId);
+    final msgs = await _chat.messagesFor(conversationId);
+    if (mounted) setState(() => _msgs = msgs);
   }
 
   Future<void> _startSession() async {
@@ -84,12 +141,27 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     for (final m in _members) {
       _memberState[m.id] = P2PState.idle;
     }
-    session.incoming.listen((m) {
+    _incomingSub = session.incoming.listen((m) {
       if (m.conversationId == conversationId && mounted) {
         setState(() => _msgs = [..._msgs, m]);
       }
     });
-    setState(() {});
+    _deletionSub = session.deletions.listen((convId) async {
+      if (convId != conversationId || !mounted) return;
+      final msgs = await _chat.messagesFor(conversationId);
+      if (mounted) setState(() => _msgs = msgs);
+    });
+    _settingSub = session.settingsChanged.listen((convId) async {
+      if (convId != conversationId || !mounted) return;
+      final conv = await _chat.getConversation(conversationId);
+      if (conv == null || !mounted) return;
+      setState(() {
+        _ttlSeconds = conv.ttlSeconds;
+        _restrictSaving = conv.restrictSaving;
+      });
+      await _syncLock();
+    });
+    if (mounted) setState(() {});
   }
 
   Future<void> _connectMember(Contact contact) async {
@@ -215,43 +287,360 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
         groupId: group.id,
         text: text,
         memberContactIds: memberIds,
+        replyToId: _replyTo?.id,
+        expireSeconds: _ttlSeconds,
       );
-      setState(() => _msgs = [..._msgs, msg]);
+      setState(() {
+        _msgs = [..._msgs, msg];
+        _replyTo = null;
+      });
     } catch (e) {
-      messenger.showSnackBar(
-          SnackBar(content: Text('Lỗi gửi: $e')));
+      messenger.showSnackBar(SnackBar(content: Text('Lỗi gửi: $e')));
     }
   }
 
-  Future<void> _sendFile() async {
+  Future<void> _pickAndSend(MessageType kind) async {
     final session = context.read<SessionService>();
     final messenger = ScaffoldMessenger.of(context);
-    final res = await FilePicker.platform.pickFiles();
+    final res = await FilePicker.platform.pickFiles(
+      type: kind == MessageType.image
+          ? FileType.image
+          : kind == MessageType.video
+              ? FileType.video
+              : kind == MessageType.voice
+                  ? FileType.audio
+                  : FileType.any,
+    );
     if (res == null || res.files.isEmpty) return;
     final path = res.files.first.path;
     if (path == null) return;
-    final file = File(path);
     final memberIds = _members.map((m) => m.id).toList();
     await _distributeToAll();
     try {
       final msg = await session.sendGroupFile(
         conversationId: conversationId,
         groupId: group.id,
-        file: file,
+        file: File(path),
         memberContactIds: memberIds,
+        type: kind,
+        replyToId: _replyTo?.id,
+        expireSeconds: _ttlSeconds,
       );
-      setState(() => _msgs = [..._msgs, msg]);
+      if (!mounted) return;
+      setState(() {
+        _msgs = [..._msgs, msg];
+        _replyTo = null;
+      });
     } catch (e) {
-      messenger.showSnackBar(
-          SnackBar(content: Text('Lỗi gửi: $e')));
+      messenger.showSnackBar(SnackBar(content: Text('Lỗi gửi: $e')));
     }
+  }
+
+  Future<void> _showAttachSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.image_outlined),
+              title: const Text('Ảnh'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickAndSend(MessageType.image);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.videocam_outlined),
+              title: const Text('Video'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickAndSend(MessageType.video);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.mic_none),
+              title: const Text('Âm thanh'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickAndSend(MessageType.voice);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.insert_drive_file_outlined),
+              title: const Text('Tệp'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickAndSend(MessageType.file);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showMessageMenu(Message m) async {
+    final isMe = m.senderId == context.read<SessionService>().self?.id;
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.reply),
+              title: const Text('Trả lời'),
+              onTap: () {
+                Navigator.pop(ctx);
+                setState(() => _replyTo = m);
+              },
+            ),
+            ListTile(
+              leading: Icon(_restrictSaving ? Icons.lock_outline : Icons.shortcut),
+              title: const Text('Chuyển tiếp'),
+              subtitle:
+                  _restrictSaving ? const Text('Nội dung được bảo vệ') : null,
+              enabled: !_restrictSaving,
+              onTap: _restrictSaving ? null : () {
+                Navigator.pop(ctx);
+                _forward(m);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline),
+              title: const Text('Xóa cho tôi'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _deleteMessage(m, forAll: false);
+              },
+            ),
+            if (isMe)
+              ListTile(
+                leading: Icon(Icons.delete_forever,
+                    color: Theme.of(context).colorScheme.error),
+                title: Text('Xóa cho mọi người',
+                    style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _deleteMessage(m, forAll: true);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _deleteMessage(Message m, {required bool forAll}) async {
+    final session = context.read<SessionService>();
+    await _chat.deleteMessage(m.id);
+    if (forAll) {
+      await session.deleteMessageEverywhere(conversationId, m.id);
+    }
+    if (!mounted) return;
+    setState(() {
+      _msgs = _msgs.where((e) => e.id != m.id).toList();
+      if (_replyTo?.id == m.id) _replyTo = null;
+    });
+  }
+
+  String _senderName(String senderId) {
+    for (final m in _members) {
+      if (m.id == senderId) return m.displayName;
+    }
+    return 'Thành viên';
+  }
+
+  Future<void> _forward(Message m) async {
+    if (_restrictSaving) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Không thể chuyển tiếp: nội dung được bảo vệ')),
+      );
+      return;
+    }
+    final chats = context.read<ChatService>();
+    final contactService = context.read<ContactService>();
+    final groupService = context.read<GroupService>();
+    final session = context.read<SessionService>();
+    final contacts = await contactService.all();
+    final groups = await groupService.groups();
+    if (!mounted) return;
+    final targets = <_ForwardTarget>[];
+    for (final c in contacts) {
+      final id = 'conv_${c.id}';
+      final conv = await chats.getConversation(id);
+      targets.add(_ForwardTarget(
+        convId: id,
+        title: c.displayName,
+        isGroup: false,
+        restricted: conv?.restrictSaving ?? false,
+        contact: c,
+      ));
+    }
+    for (final g in groups) {
+      final id = 'group_${g.id}';
+      if (id == conversationId) continue;
+      final conv = await chats.getConversation(id);
+      targets.add(_ForwardTarget(
+        convId: id,
+        title: g.name,
+        isGroup: true,
+        restricted: conv?.restrictSaving ?? false,
+        group: g,
+      ));
+    }
+    if (!mounted) return;
+    if (targets.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Chưa có cuộc trò chuyện để chuyển tiếp')),
+      );
+      return;
+    }
+    final chosen = await showDialog<_ForwardTarget>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Chuyển tiếp đến'),
+        children: targets
+            .map((t) => SimpleDialogOption(
+                  onPressed:
+                      t.restricted ? null : () => Navigator.pop(ctx, t),
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: CircleAvatar(
+                      backgroundColor: ShadowTheme.avatarColor(t.title),
+                      child: Icon(
+                        t.isGroup ? Icons.group : Icons.person,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                    ),
+                    title: Text(t.title),
+                    subtitle: t.restricted
+                        ? const Text('Không thể chuyển tiếp (cấm lưu nội dung)')
+                        : null,
+                  ),
+                ))
+            .toList(),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    final existing = await chats.getConversation(chosen.convId);
+    if (existing == null) {
+      await chats.upsertConversation(Conversation(
+        id: chosen.convId,
+        contactId: chosen.contact?.id,
+        groupId: chosen.group?.id,
+        isGroup: chosen.isGroup,
+      ));
+    }
+    final self = session.self;
+    final fromName = m.senderId == self?.id
+        ? 'Bạn'
+        : '${_senderName(m.senderId)} (${group.name})';
+    await chats.forwardMessage(
+      source: m,
+      targetConversationId: chosen.convId,
+      forwardedFrom: fromName,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Đã chuyển tiếp đến ${chosen.title}')),
+    );
+  }
+
+  Future<void> _chooseTtl() async {
+    const options = <int, String>{
+      0: 'Tắt',
+      10: '10 giây',
+      60: '1 phút',
+      3600: '1 giờ',
+      86400: '1 ngày',
+      604800: '1 tuần',
+    };
+    final chosen = await showDialog<int>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Hẹn giờ xóa tin nhắn'),
+        children: options.entries
+            .map((e) => SimpleDialogOption(
+                  onPressed: () => Navigator.pop(ctx, e.key),
+                  child: Text(
+                    e.key == _ttlSeconds ? '${e.value} ✓' : e.value,
+                  ),
+                ))
+            .toList(),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    final session = context.read<SessionService>();
+    await _chat.updateConversationSettings(conversationId, ttlSeconds: chosen);
+    await session.sendChatSettings(
+      conversationId: conversationId,
+      restrictSaving: _restrictSaving,
+      ttlSeconds: chosen,
+    );
+    if (mounted) setState(() => _ttlSeconds = chosen);
+  }
+
+  Future<void> _toggleRestrictSaving() async {
+    final next = !_restrictSaving;
+    final session = context.read<SessionService>();
+    await _chat.updateConversationSettings(
+      conversationId,
+      restrictSaving: next,
+    );
+    await session.sendChatSettings(
+      conversationId: conversationId,
+      restrictSaving: next,
+      ttlSeconds: _ttlSeconds,
+    );
+    if (!mounted) return;
+    setState(() => _restrictSaving = next);
+    await _syncLock();
+  }
+
+  String _ttlLabel() {
+    const options = <int, String>{
+      0: 'Tắt',
+      10: '10 giây',
+      60: '1 phút',
+      3600: '1 giờ',
+      86400: '1 ngày',
+      604800: '1 tuần',
+    };
+    return options[_ttlSeconds] ?? 'Tắt';
+  }
+
+  Message? _findMessage(String? id) {
+    if (id == null) return null;
+    for (final m in _msgs) {
+      if (m.id == id) return m;
+    }
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(group.name),
+        title: Row(
+          children: [
+            Flexible(
+              child: Text(
+                group.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (_restrictSaving) ...[
+              const SizedBox(width: 4),
+              const Icon(Icons.lock, size: 14),
+            ],
+          ],
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.fingerprint),
@@ -284,20 +673,86 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
               if (chosen != null) await _connectMember(chosen);
             },
           ),
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Text('${_members.length} thành viên',
-                style: const TextStyle(fontSize: 11)),
+          PopupMenuButton<String>(
+            onSelected: (value) {
+              if (value == 'ttl') _chooseTtl();
+              if (value == 'restrict') _toggleRestrictSaving();
+            },
+            itemBuilder: (ctx) => [
+              PopupMenuItem(
+                value: 'ttl',
+                child: Text('Hẹn giờ xóa: ${_ttlLabel()}'),
+              ),
+              PopupMenuItem(
+                value: 'restrict',
+                child: Text(
+                  _restrictSaving
+                      ? 'Bỏ cấm lưu nội dung'
+                      : 'Cấm lưu nội dung',
+                ),
+              ),
+            ],
           ),
         ],
       ),
       body: Column(
         children: [
+          if (_restrictSaving)
+            Container(
+              width: double.infinity,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Row(
+                children: [
+                  const Icon(Icons.lock_outline, size: 14),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Nội dung được bảo vệ: không thể chuyển tiếp hoặc chụp màn hình',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: ShadowTheme.mutedOf(context),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (_ttlSeconds > 0)
+            Container(
+              width: double.infinity,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Row(
+                children: [
+                  const Icon(Icons.timer_outlined, size: 14),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Tin nhắn mới tự xóa sau ${_ttlLabel()}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: ShadowTheme.mutedOf(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           Expanded(
             child: ListView.builder(
               controller: _scroll,
+              padding: const EdgeInsets.symmetric(vertical: 8),
               itemCount: _msgs.length,
-              itemBuilder: (ctx, i) => _bubble(_msgs[i]),
+              itemBuilder: (ctx, i) {
+                final m = _msgs[i];
+                final isMe =
+                    m.senderId == (context.read<SessionService>().self?.id);
+                return MessageBubble(
+                  message: m,
+                  isMe: isMe,
+                  replyTo: _findMessage(m.replyToId),
+                  onLongPress: () => _showMessageMenu(m),
+                );
+              },
             ),
           ),
           _inputBar(),
@@ -306,60 +761,111 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     );
   }
 
-  Widget _bubble(Message m) {
-    final isMe = m.senderId == (context.read<SessionService>().self?.id);
-    return Align(
-      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: isMe ? const Color(0xFF7C3AED) : const Color(0xFF1C1C2E),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: m.type == MessageType.file
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
+  Widget _inputBar() {
+    return Container(
+      color: ShadowTheme.surfaceOf(context),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_replyTo != null)
+              Container(
+                margin: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+                padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+                decoration: BoxDecoration(
+                  color: ShadowTheme.cardOf(context),
+                  borderRadius: BorderRadius.circular(10),
+                  border: const Border(
+                    left: BorderSide(color: ShadowTheme.purple, width: 3),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(
+                            'Đang trả lời',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: ShadowTheme.purple,
+                            ),
+                          ),
+                          Text(
+                            messagePreview(_replyTo!),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.close, size: 18),
+                      onPressed: () => setState(() => _replyTo = null),
+                    ),
+                  ],
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  const Icon(Icons.insert_drive_file,
-                      color: Colors.white70),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      m.attachmentName ?? 'file',
-                      style: const TextStyle(color: Colors.white),
+                  IconButton(
+                    icon: const Icon(Icons.attach_file),
+                    color: ShadowTheme.mutedOf(context),
+                    onPressed: _showAttachSheet,
+                  ),
+                  Expanded(
+                    child: TextField(
+                      controller: _input,
+                      minLines: 1,
+                      maxLines: 5,
+                      decoration: const InputDecoration(
+                        hintText: 'Tin nhắn nhóm',
+                        isDense: true,
+                      ),
                     ),
                   ),
-                  if (m.attachmentSize != null)
-                    Text(' (${m.attachmentSize} B)',
-                        style: const TextStyle(
-                            color: Colors.white70, fontSize: 11)),
+                  const SizedBox(width: 6),
+                  IconButton.filled(
+                    onPressed: _send,
+                    style: IconButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      foregroundColor: Colors.white,
+                    ),
+                    icon: const Icon(Icons.send, size: 20),
+                  ),
                 ],
-              )
-            : Text(m.text ?? ''),
-      ),
-    );
-  }
-
-  Widget _inputBar() {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _input,
-                decoration: const InputDecoration(hintText: 'Tin nhắn nhóm'),
               ),
             ),
-            IconButton(
-                icon: const Icon(Icons.attach_file),
-                onPressed: _sendFile),
-            IconButton(icon: const Icon(Icons.send), onPressed: _send),
           ],
         ),
       ),
     );
   }
+}
+
+class _ForwardTarget {
+  const _ForwardTarget({
+    required this.convId,
+    required this.title,
+    required this.isGroup,
+    required this.restricted,
+    this.contact,
+    this.group,
+  });
+
+  final String convId;
+  final String title;
+  final bool isGroup;
+  final bool restricted;
+  final Contact? contact;
+  final Group? group;
 }
