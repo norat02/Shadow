@@ -1,6 +1,8 @@
 class Conversation {
   final String id;
-  final String contactId;
+  final String? contactId; // null for group conversations
+  final String? groupId; // set for group conversations
+  final bool isGroup;
   final String? lastMessagePreview;
   final DateTime? lastMessageAt;
   final int unreadCount;
@@ -8,7 +10,9 @@ class Conversation {
 
   const Conversation({
     required this.id,
-    required this.contactId,
+    this.contactId,
+    this.groupId,
+    this.isGroup = false,
     this.lastMessagePreview,
     this.lastMessageAt,
     this.unreadCount = 0,
@@ -18,6 +22,8 @@ class Conversation {
   Map<String, dynamic> toMap() => {
         'id': id,
         'contact_id': contactId,
+        'group_id': groupId,
+        'is_group': isGroup ? 1 : 0,
         'last_message_at': lastMessageAt?.millisecondsSinceEpoch,
         'unread_count': unreadCount,
         'is_pinned': isPinned ? 1 : 0,
@@ -25,7 +31,9 @@ class Conversation {
 
   factory Conversation.fromMap(Map<String, dynamic> m) => Conversation(
         id: m['id'] as String,
-        contactId: m['contact_id'] as String,
+        contactId: m['contact_id'] as String?,
+        groupId: m['group_id'] as String?,
+        isGroup: (m['is_group'] as int?) == 1,
         lastMessageAt: m['last_message_at'] != null
             ? DateTime.fromMillisecondsSinceEpoch(m['last_message_at'] as int)
             : null,

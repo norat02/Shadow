@@ -32,10 +32,11 @@ class DatabaseService {
       return factory.openDatabase(
         path,
         options: OpenDatabaseOptions(
-          version: 2,
+          version: 3,
           onCreate: (db, v) async => _createSchema(db),
           onUpgrade: (db, oldV, newV) async {
             if (oldV < 2) await _createSchema(db);
+            if (oldV < 3) await _migrateToV3(db);
           },
         ),
       );
@@ -50,25 +51,70 @@ class DatabaseService {
     final database = await sqlcipher.openDatabase(
       path,
       password: pw,
-      version: 2,
+      version: 3,
       onCreate: (db, v) async {
         await _createSchema(db);
       },
       onUpgrade: (db, oldV, newV) async {
         if (oldV < 2) await _createSchema(db);
+        if (oldV < 3) await _migrateToV3(db);
       },
     );
     return database;
+  }
+
+  Future<void> _migrateToV3(Database db) async {
+    try {
+      await db.execute('ALTER TABLE conversations ADD COLUMN group_id TEXT');
+    } catch (_) {}
+    try {
+      await db.execute(
+          'ALTER TABLE conversations ADD COLUMN is_group INTEGER DEFAULT 0');
+    } catch (_) {}
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS groups (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        owner_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS group_members (
+        group_id TEXT NOT NULL,
+        contact_id TEXT NOT NULL,
+        added_at INTEGER NOT NULL,
+        PRIMARY KEY (group_id, contact_id)
+      )
+    ''');
   }
 
   Future<void> _createSchema(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS conversations (
         id TEXT PRIMARY KEY,
-        contact_id TEXT NOT NULL,
+        contact_id TEXT,
+        group_id TEXT,
+        is_group INTEGER DEFAULT 0,
         last_message_at INTEGER,
         unread_count INTEGER DEFAULT 0,
         is_pinned INTEGER DEFAULT 0
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS groups (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        owner_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS group_members (
+        group_id TEXT NOT NULL,
+        contact_id TEXT NOT NULL,
+        added_at INTEGER NOT NULL,
+        PRIMARY KEY (group_id, contact_id)
       )
     ''');
     await db.execute('''

@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/contact.dart';
 import '../../models/conversation.dart';
+import '../../models/group.dart';
 import '../../services/chat_service.dart';
 import '../../services/contact_service.dart';
+import '../../services/group_service.dart';
 
 class ChatListScreen extends StatefulWidget {
   const ChatListScreen({super.key});
@@ -15,6 +17,7 @@ class ChatListScreen extends StatefulWidget {
 
 class _ChatListScreenState extends State<ChatListScreen> {
   List<Contact> _contacts = [];
+  List<Group> _groups = [];
 
   @override
   void initState() {
@@ -24,7 +27,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
   Future<void> _load() async {
     final c = await context.read<ContactService>().all();
-    setState(() => _contacts = c);
+    final g = await context.read<GroupService>().groups();
+    setState(() {
+      _contacts = c;
+      _groups = g;
+    });
   }
 
   Future<void> _openChat(Contact contact) async {
@@ -43,12 +50,34 @@ class _ChatListScreenState extends State<ChatListScreen> {
     });
   }
 
+  Future<void> _openGroup(Group group) async {
+    final convId = 'group_${group.id}';
+    final chat = context.read<ChatService>();
+    final existing = await chat.getConversation(convId);
+    if (existing == null) {
+      await chat.upsertConversation(
+        Conversation(id: convId, groupId: group.id, isGroup: true),
+      );
+    }
+    if (!mounted) return;
+    Navigator.pushNamed(context, '/group-chat', arguments: {
+      'group': group,
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text(AppLocalizations.of(context).chatListTitle),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.group_add),
+            onPressed: () async {
+              final g = await Navigator.pushNamed(context, '/create-group');
+              if (g != null) _load();
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.qr_code),
             onPressed: () => Navigator.pushNamed(context, '/qr-show'),
@@ -65,19 +94,41 @@ class _ChatListScreenState extends State<ChatListScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: _load,
-        child: _contacts.isEmpty
+        child: (_contacts.isEmpty && _groups.isEmpty)
             ? Center(child: Text(AppLocalizations.of(context).noContacts))
-            : ListView.builder(
-                itemCount: _contacts.length,
-                itemBuilder: (ctx, i) {
-                  final c = _contacts[i];
-                  return ListTile(
-                    leading: CircleAvatar(child: Text(c.displayName.isNotEmpty ? c.displayName[0] : '?')),
-                    title: Text(c.displayName),
-                    subtitle: Text(c.verified ? AppLocalizations.of(context).verified : AppLocalizations.of(context).unverified),
-                    onTap: () => _openChat(c),
-                  );
-                },
+            : ListView(
+                children: [
+                  if (_groups.isNotEmpty) ...[
+                    const Padding(
+                      padding: EdgeInsets.all(8),
+                      child: Text('Nhóm',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                    ..._groups.map((g) => ListTile(
+                          leading: const CircleAvatar(child: Icon(Icons.group)),
+                          title: Text(g.name),
+                          onTap: () => _openGroup(g),
+                        )),
+                  ],
+                  if (_contacts.isNotEmpty) ...[
+                    const Padding(
+                      padding: EdgeInsets.all(8),
+                      child: Text('Liên lạc',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                    ..._contacts.map((c) => ListTile(
+                          leading: CircleAvatar(
+                              child: Text(c.displayName.isNotEmpty
+                                  ? c.displayName[0]
+                                  : '?')),
+                          title: Text(c.displayName),
+                          subtitle: Text(c.verified
+                              ? AppLocalizations.of(context).verified
+                              : AppLocalizations.of(context).unverified),
+                          onTap: () => _openChat(c),
+                        )),
+                  ],
+                ],
               ),
       ),
     );

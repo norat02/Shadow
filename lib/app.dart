@@ -7,6 +7,8 @@ import 'services/locale_controller.dart';
 import 'theme.dart';
 import 'ui/screens/chat_list_screen.dart';
 import 'ui/screens/chat_screen.dart';
+import 'ui/screens/create_group_screen.dart';
+import 'ui/screens/group_chat_screen.dart';
 import 'ui/screens/key_management_screen.dart';
 import 'ui/screens/login_screen.dart';
 import 'ui/screens/qr_scan_screen.dart';
@@ -42,6 +44,8 @@ class ShadowChatApp extends StatelessWidget {
         '/login': (_) => const LoginScreen(),
         '/chats': (_) => const ChatListScreen(),
         '/chat': (_) => const ChatScreen(),
+        '/group-chat': (_) => const GroupChatScreen(),
+        '/create-group': (_) => const CreateGroupScreen(),
         '/qr-show': (_) => const QrShowScreen(),
         '/qr-scan': (_) => const QrScanScreen(),
         '/settings': (_) => const SettingsScreen(),

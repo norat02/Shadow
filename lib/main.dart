@@ -8,6 +8,7 @@ import 'crypto/key_manager.dart';
 import 'services/backup_service.dart';
 import 'services/chat_service.dart';
 import 'services/contact_service.dart';
+import 'services/group_service.dart';
 import 'services/identity_service.dart';
 import 'qr/qr_pairing_service.dart';
 import 'services/session_service.dart';
@@ -31,6 +32,7 @@ void main() async {
   final db = DatabaseService(keystore: keystore);
   final contacts = ContactService(db);
   final chat = ChatService(db);
+  final groups = GroupService(db);
   final identity = IdentityService(keyManager);
   final qr = QrPairingService();
   final session = SessionService(
@@ -53,6 +55,7 @@ void main() async {
         Provider.value(value: db),
         Provider.value(value: contacts),
         Provider.value(value: chat),
+        Provider.value(value: groups),
         Provider.value(value: identity),
         Provider.value(value: qr),
         Provider.value(value: session),
