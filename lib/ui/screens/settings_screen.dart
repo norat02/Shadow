@@ -6,6 +6,7 @@ import '../../services/backup_service.dart';
 import '../../services/identity_service.dart';
 import '../../services/locale_controller.dart';
 import '../../services/screenshot_guard.dart';
+import '../../models/identity.dart';
 import '../../services/theme_controller.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -16,11 +17,15 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _blockScreenshots = false;
+  Identity? _identity;
 
   @override
   void initState() {
     super.initState();
     _blockScreenshots = context.read<ScreenshotGuard>().blockAll;
+    context.read<IdentityService>().load().then((v) {
+      if (mounted) setState(() => _identity = v);
+    });
   }
 
   Widget _section(String title) => Padding(
@@ -41,6 +46,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       appBar: AppBar(title: Text(AppLocalizations.of(context).securitySettingsTitle)),
       body: ListView(
         children: [
+          ListTile(
+            leading: const CircleAvatar(child: Icon(Icons.person)),
+            title: Text(_identity?.displayName ?? '...'),
+            subtitle: Text(_identity?.id ?? ''),
+          ),
           _section('Giao diện'),
           ListTile(
             leading: Icon(
