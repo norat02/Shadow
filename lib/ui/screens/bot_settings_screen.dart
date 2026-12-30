@@ -392,14 +392,14 @@ class _BotBubble extends StatelessWidget {
         margin: const EdgeInsets.only(right: 40, bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: ShadowTheme.card,
+          color: ShadowTheme.cardOf(context),
           borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(18),
             topRight: Radius.circular(18),
             bottomRight: Radius.circular(18),
             bottomLeft: Radius.circular(4),
           ),
-          border: Border.all(color: const Color(0x14FFFFFF)),
+          border: Border.all(color: Theme.of(context).dividerColor),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -411,15 +411,17 @@ class _BotBubble extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: ShadowTheme.bg,
+                  color: ShadowTheme.bgOf(context),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: SelectableText(
                   message.token!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'monospace',
                     fontSize: 11,
-                    color: ShadowTheme.neon,
+                    color: ShadowTheme.isDark(context)
+                        ? ShadowTheme.neon
+                        : ShadowTheme.purple,
                   ),
                 ),
               ),

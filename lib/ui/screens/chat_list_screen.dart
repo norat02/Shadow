@@ -111,15 +111,15 @@ class _ChatListScreenState extends State<ChatListScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.chat_bubble_outline,
                             size: 64,
-                            color: ShadowTheme.muted,
+                            color: ShadowTheme.mutedOf(context),
                           ),
                           const SizedBox(height: 12),
                           Text(
                             AppLocalizations.of(context).noContacts,
-                            style: const TextStyle(color: ShadowTheme.muted),
+                            style: TextStyle(color: ShadowTheme.mutedOf(context)),
                           ),
                         ],
                       ),
@@ -204,7 +204,7 @@ class _ChatRow extends StatelessWidget {
         subtitle,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: ShadowTheme.muted, fontSize: 14),
+        style: TextStyle(color: ShadowTheme.mutedOf(context), fontSize: 14),
       ),
       onTap: onTap,
     );
