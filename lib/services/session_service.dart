@@ -34,6 +34,12 @@ class SessionService {
   Contact? activeContact;
   P2PState state = P2PState.idle;
 
+  // Group (mesh) peers keyed by member contact id.
+  final Map<String, PeerConnectionManager> groupPeers = {};
+  final Map<String, Contact> groupPeerContacts = {};
+  final Map<String, String> groupPeerConversations = {};
+  final Map<String, RTCSessionDescription> groupLocalDescriptions = {};
+
   final _incoming = StreamController<Message>.broadcast();
   Stream<Message> get incoming => _incoming.stream;
 
@@ -167,11 +173,19 @@ class SessionService {
         keyB64: ck.aesKeyBase64,
       );
 
-      if (env['sig'] != null && activeContact != null) {
+      Contact? senderContact = activeContact;
+      if (senderContact == null || senderContact.id != senderId) {
+        try {
+          senderContact = await contacts.get(senderId);
+        } catch (_) {
+          senderContact = null;
+        }
+      }
+      if (env['sig'] != null && senderContact != null) {
         final payload = Uint8List.fromList(
             utf8.encode('$convId|$counter|${env['c']}'));
         final ok = await keys.verify(
-          publicKeyB64: activeContact!.ed25519PublicKey,
+          publicKeyB64: senderContact.ed25519PublicKey,
           message: payload,
           signatureB64: env['sig'] as String,
         );
@@ -338,8 +352,220 @@ class SessionService {
     await chat.insertMessage(msg);
     return msg;
   }
-}
 
+  // ---- Group (mesh) helpers ----
+
+  Future<void> startGroupPeer({
+    required Contact contact,
+    required String conversationId,
+    required void Function(P2PState) onState,
+    required void Function(Map<String, dynamic>) onLocalIce,
+  }) async {
+    groupPeerContacts[contact.id] = contact;
+    groupPeerConversations[contact.id] = conversationId;
+    final pm = PeerConnectionManager(
+      config: const IceConfig(),
+      onMessage: _handleWireMessage,
+      onStateChange: (s) => onState(s),
+      onIceCandidate: onLocalIce,
+      onLocalDescription: (desc) {
+        groupLocalDescriptions[contact.id] = desc;
+      },
+    );
+    await pm.init();
+    groupPeers[contact.id] = pm;
+  }
+
+  PeerConnectionManager? groupPeer(String contactId) => groupPeers[contactId];
+
+  Future<void> createGroupOffer(String contactId) async {
+    await groupPeers[contactId]?.createOffer();
+  }
+
+  Future<void> handleGroupRemoteDescription(
+      String contactId, String sdp, String type) async {
+    final pm = groupPeers[contactId];
+    if (pm == null) return;
+    final desc = RTCSessionDescription(sdp, type);
+    if (type == 'offer') {
+      await pm.handleOffer(desc);
+    } else {
+      await pm.handleAnswer(desc);
+    }
+  }
+
+  Future<void> addGroupRemoteIce(
+      String contactId, Map<String, dynamic> candidate) async {
+    await groupPeers[contactId]?.addIceCandidate(candidate);
+  }
+
+  Future<String> buildGroupLocalBundle(String contactId) async {
+    final pm = groupPeers[contactId];
+    if (pm == null) return '';
+    await pm.waitForIceGatheringComplete();
+    final desc = groupLocalDescriptions[contactId];
+    if (desc == null) return '';
+    final bundle = {
+      'sdp': desc.sdp,
+      'type': desc.type,
+      'candidates': pm.localCandidates,
+    };
+    return base64Encode(utf8.encode(jsonEncode(bundle)));
+  }
+
+  Future<void> applyGroupRemoteBundle(
+      String contactId, String raw) async {
+    final pm = groupPeers[contactId];
+    if (pm == null) return;
+    String jsonStr = raw.trim();
+    try {
+      jsonStr = utf8.decode(base64Decode(jsonStr));
+    } catch (_) {}
+    final m = jsonDecode(jsonStr) as Map<String, dynamic>;
+    final sdp = m['sdp'] as String;
+    final type = m['type'] as String;
+    await handleGroupRemoteDescription(contactId, sdp, type);
+    final cands = (m['candidates'] as List<dynamic>?) ?? const [];
+    for (final c in cands) {
+      await addGroupRemoteIce(contactId, Map<String, dynamic>.from(c as Map));
+    }
+  }
+
+  Future<Message> sendGroupText({
+    required String conversationId,
+    required String groupId,
+    required String text,
+    required List<String> memberContactIds,
+  }) async {
+    if (self == null) throw StateError('no identity');
+    final ck = await keys.loadConversationKey(conversationId);
+    if (ck == null) throw StateError('no group key');
+    final counter = await chat.nextCounter(conversationId);
+    final id = _uuid.v4();
+    final enc =
+        await crypto.aesEncrypt(plaintext: text, keyB64: ck.aesKeyBase64);
+    final sigPayload = Uint8List.fromList(
+        utf8.encode('$conversationId|$counter|${enc.cipherB64}'));
+    final sig = await keys.sign(sigPayload);
+    final env = {
+      'v': 1,
+      'id': id,
+      'conv': conversationId,
+      'from': self!.id,
+      'to': groupId,
+      'type': MessageType.text.name,
+      'ts': DateTime.now().millisecondsSinceEpoch,
+      'counter': counter,
+      'c': enc.cipherB64,
+      'n': enc.nonceB64,
+      'm': enc.macB64,
+      'sig': sig,
+    };
+    final wire = jsonEncode(env);
+    for (final cid in memberContactIds) {
+      final pm = groupPeers[cid];
+      if (pm != null) {
+        try {
+          pm.sendText(wire);
+        } catch (_) {}
+      }
+    }
+    final msg = Message(
+      id: id,
+      conversationId: conversationId,
+      senderId: self!.id,
+      recipientId: groupId,
+      type: MessageType.text,
+      text: text,
+      createdAt: DateTime.now(),
+      status: MessageStatus.sent,
+      nonceCounter: counter,
+      signature: sig,
+    );
+    await chat.insertMessage(msg);
+    return msg;
+  }
+
+  Future<Message> sendGroupFile({
+    required String conversationId,
+    required String groupId,
+    required File file,
+    required List<String> memberContactIds,
+  }) async {
+    if (self == null) throw StateError('no identity');
+    final ck = await keys.loadConversationKey(conversationId);
+    if (ck == null) throw StateError('no group key');
+    final bytes = await file.readAsBytes();
+    final name = p.basename(file.path);
+    final enc = await crypto.aesEncryptBytes(
+        plaintext: bytes, keyB64: ck.aesKeyBase64);
+    const chunkSize = 8192;
+    final payload = enc.cipherB64;
+    final chunks = <String>[];
+    for (var i = 0; i < payload.length; i += chunkSize) {
+      final end = (i + chunkSize < payload.length)
+          ? i + chunkSize
+          : payload.length;
+      chunks.add(payload.substring(i, end));
+    }
+    if (chunks.isEmpty) chunks.add('');
+    final id = _uuid.v4();
+    final startEnv = jsonEncode({
+      'kind': 'file_start',
+      'id': id,
+      'conv': conversationId,
+      'from': self!.id,
+      'to': groupId,
+      'name': name,
+      'size': bytes.length,
+      'total': chunks.length,
+      'n': enc.nonceB64,
+      'm': enc.macB64,
+    });
+    for (final cid in memberContactIds) {
+      final pm = groupPeers[cid];
+      if (pm != null) {
+        try {
+          pm.sendText(startEnv);
+          for (var i = 0; i < chunks.length; i++) {
+            pm.sendText(jsonEncode({
+              'kind': 'file_chunk',
+              'id': id,
+              'idx': i,
+              'data': chunks[i],
+            }));
+          }
+        } catch (_) {}
+      }
+    }
+    final msg = Message(
+      id: id,
+      conversationId: conversationId,
+      senderId: self!.id,
+      recipientId: groupId,
+      type: MessageType.file,
+      attachmentPath: file.path,
+      attachmentName: name,
+      attachmentSize: bytes.length,
+      createdAt: DateTime.now(),
+      status: MessageStatus.sent,
+      nonceCounter: 0,
+    );
+    await chat.insertMessage(msg);
+    return msg;
+  }
+
+  Future<void> disposeGroupPeer(String contactId) async {
+    try {
+      await groupPeers[contactId]?.close();
+    } catch (_) {}
+    groupPeers.remove(contactId);
+    groupPeerContacts.remove(contactId);
+    groupPeerConversations.remove(contactId);
+    groupLocalDescriptions.remove(contactId);
+  }
+
+}
 class _FileReceiveBuffer {
   final String id;
   final String conversationId;
