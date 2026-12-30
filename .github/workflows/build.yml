@@ -103,8 +103,54 @@ jobs:
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
+      - name: Restore iOS Xcode project
+        run: |
+          if [ ! -f ios/Runner.xcodeproj/project.pbxproj ]; then
+            flutter create --platforms=ios .
+          fi
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
       - run: flutter pub get
+      - name: Build Rust for iOS
+        run: |
+          cd rust
+          cargo build --release --target aarch64-apple-ios
       - run: flutter build ios --release --no-codesign
+      - name: Bundle Rust framework into Runner.app
+        run: |
+          set -e
+          APP=build/ios/iphoneos/Runner.app
+          FW="$APP/Frameworks/shadowchat_rust.framework"
+          mkdir -p "$FW"
+          cp rust/target/aarch64-apple-ios/release/libshadowchat_rust.dylib "$FW/shadowchat_rust"
+          cat > "$FW/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleDevelopmentRegion</key>
+            <string>en</string>
+            <key>CFBundleExecutable</key>
+            <string>shadowchat_rust</string>
+            <key>CFBundleIdentifier</key>
+            <string>com.shadowchat.shadowchatzero.rust</string>
+            <key>CFBundleInfoDictionaryVersion</key>
+            <string>6.0</string>
+            <key>CFBundleName</key>
+            <string>shadowchat_rust</string>
+            <key>CFBundlePackageType</key>
+            <string>FMWK</string>
+            <key>CFBundleShortVersionString</key>
+            <string>0.1.0</string>
+            <key>CFBundleVersion</key>
+            <string>1</string>
+            <key>MinimumOSVersion</key>
+            <string>12.0</string>
+          </dict>
+          </plist>
+          PLIST
       - uses: actions/upload-artifact@v4
         with:
           name: shadowchat-ios
