@@ -122,7 +122,7 @@ jobs:
         run: |
           if [ ! -f ios/Runner.xcodeproj/project.pbxproj ]; then
             flutter create --platforms=ios --project-name shadowchat_zero_max .
-            sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 12.0/IPHONEOS_DEPLOYMENT_TARGET = 13.0/g' ios/Runner.xcodeproj/project.pbxproj
+            sed -iВ sВ 's/IPHONEOS_DEPLOYMENT_TARGET = 12.0/IPHONEOS_DEPLOYMENT_TARGET = 13.0/g' ios/Runner.xcodeproj/project.pbxproj
           fi
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -136,102 +136,5 @@ jobs:
       - name: Verify Rust wire symbols
         run: |
           set -euo pipefail
-          DYLIB=rust/target/aarch64-apple-ios/release/libshadowchat_rust.dylib
-          test -f "$DYLIB"
-          nm -gU "$DYLIB" > /tmp/rust_symbols.txt
-          for sym in frb_get_rust_content_hash frb_dart_fn_deliver_output frb_pde_ffi_dispatcher_primary frb_pde_ffi_dispatcher_sync frb_init_frb_dart_api_dl frb_rust_vec_u8_new frb_rust_vec_u8_free; do
-            if ! grep -q "$sym" /tmp/rust_symbols.txt; then
-              echo "Missing Rust wire symbol: $sym"
-              exit 1
-            fi
-          done
-          echo "All Rust wire symbols found in $DYLIB"
-      - run: flutter build ios --release --no-codesign
-      - name: Bundle Rust framework into Runner.app
-        run: |
-          set -e
-          APP=build/ios/iphoneos/Runner.app
-          FW="$APP/Frameworks/shadowchat_rust.framework"
-          mkdir -p "$FW"
-          cp rust/target/aarch64-apple-ios/release/libshadowchat_rust.dylib "$FW/shadowchat_rust"
-          cat > "$FW/Info.plist" <<'PLIST'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>CFBundleDevelopmentRegion</key>
-            <string>en</string>
-            <key>CFBundleExecutable</key>
-            <string>shadowchat_rust</string>
-            <key>CFBundleIdentifier</key>
-            <string>com.shadowchat.shadowchatzero.rust</string>
-            <key>CFBundleInfoDictionaryVersion</key>
-            <string>6.0</string>
-            <key>CFBundleName</key>
-            <string>shadowchat_rust</string>
-            <key>CFBundlePackageType</key>
-            <string>FMWK</string>
-            <key>CFBundleShortVersionString</key>
-            <string>0.1.0</string>
-            <key>CFBundleVersion</key>
-            <string>1</string>
-            <key>MinimumOSVersion</key>
-            <string>13.0</string>
-          </dict>
-          </plist>
-          PLIST
-      - uses: actions/upload-artifact@v4
-        with:
-          name: shadowchat-ios
-          path: build/ios/iphoneos/Runner.app
-
-  linux:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-      - name: Install Linux dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-      - run: flutter pub get
-      - name: Build Rust for Linux
-        run: |
-          cd rust
-          cargo build --release
-      - run: flutter build linux --release
-      - name: Copy Rust lib
-        run: |
-          if [ -f rust/target/release/libshadowchat_rust.so ]; then
-            cp rust/target/release/libshadowchat_rust.so build/linux/x64/release/bundle/ || true
-          fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: shadowchat-linux
-          path: build/linux/x64/release/bundle/
-
-  release:
-    needs: [android, windows, macos, linux, ios]
-    runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/')
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-      - name: Create checksums
-        run: |
-          cd artifacts
-          find . -type f ! -name 'SHA256SUMS' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
-      - name: Create release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            artifacts/**/*
-          generate_release_notes: true
+          DYLIB=rust/target/aarch64-apple-ios/release/libshadowchat_rust.dylib\ЭY€‰SP€‚€›HYХH‰SP€€€Э\Ьќ\ЭЬЮ[X›ЫЛќ€›Ь€Ю[H[€њ—ЩЩ]Ьќ\ЭШЫЫќ[ќЪ\Ъњ—Щ\ќЩ›—Щ[]™\—ЫЭ]]њ—ЬWЩ™љWЩ\Ь]Ъ\—Ьљ[X\ћHњ—ЬWЩ™љWЩ\Ь]Ъ\—ЬЮ[Ињ—Ъ[љ]Щњ—Щ\ќШ\WЩњ—Ьќ\ЭЭ™XЧЭNЫ™]Ињ—Ьќ\ЭЭ™XЧЭNЩњ™YNИВ€Y€HЬ™\\H‰Ю[H€Э\Ьќ\ЭЬЮ[X›ЫЛќИ[‚€XЪИ“Z\ЬЪ[™Иќ\ЭЪ\™HЮ[X›Ы€	Ю[H‚€^]B€љB€Ы™B€XЪИђ[ќ\ЭЪ\™HЮ[X›ЫИ›Э[™[€	SP€‚€Hќ[Ћ€›]\€ќZ[[ЬИK\™[X\ЩHK[›ЛXЫЩ\ЪYЫ€]‚€H[YN€ќ[™Hќ\Эњ[Y]ЫЬљИ[ќИќ[›™\‹\€ќ[Ћ€€Щ]YB€TXќZ[Ъ[ЬЛЪ\Ы™[ЬЛФќ[›™\‹\€•ПH‰TСњ[Y]ЫЬљЬЛЬЪYЭШЪ]Ьќ\Э™њ[Y]ЫЬљИ‚€ZЩ\€\‰•И‚€Ьќ\ЭЭ\™Щ]ШX\ЪЌX\KZ[ЬЛЬ™[X\ЩKЫXњЪYЭШЪ]Ьќ\Э™[X€‰•ЛЬЪYЭШЪ]Ьќ\Э‚€Ш]€‰•ЛТ[™›Лњ\Э€	ФTХ	В€Ю[™\њЪ[ЫЏHЊKЊ€[ЫЩ[™ПH•U‹NЏП‚€QРХTH›Ы\ЭP“PИ‹KЛР\KЛСTХKЊЛСS€€љ‹ЛЭЭЭЛ\KЫЫKСЛФ›Ь\ќS\ЭLKЊ™Џ‚€\Э™\њЪ[ЫЏHЊKЊЏ‚€XЭ‚€Щ^OђСђќ[™Q]™[ЬY[ќ™YЪ[ЫЏЪЩ^O‚€Эљ[™П™[ЏЬЭљ[™П‚€Щ^OђСђќ[™Q^XЭ]X›OЪЩ^O‚€Эљ[™ПњЪYЭШЪ]Ьќ\ЭЬЭљ[™П‚€Щ^OђСђќ[™RY[ќYљY\ЏЪЩ^O‚€Эљ[™ПЫЫKњЪYЭШЪ]њЪYЭШЪ]™\›Лњќ\ЭЬЭљ[™П‚€Щ^OђСђќ[™R[™›СXЭ[Ы\ћU™\њЪ[ЫЏЪЩ^O‚€Эљ[™ПЌ‹ЊЬЭљ[™П‚€Щ^OђСђќ[™S[YOЪЩ^O‚€Эљ[™ПњЪYЭШЪ]Ьќ\ЭЬЭљ[™П‚€Щ^OђСђќ[™TXЪШYЩU\OЪЩ^O‚€Эљ[™П‘“UТПЬЭљ[™П‚€Щ^OђСђќ[™TЪЬќ™\њЪ[Ы”Эљ[™ПЪЩ^O‚€Эљ[™ПЊЊKЊЬЭљ[™П‚€Щ^OђСђќ[™U™\њЪ[ЫЏЪЩ^O‚€Эљ[™ПЊOЬЭљ[™П‚€Щ^O“Z[љ[][SФХ™\њЪ[ЫЏЪЩ^O‚€Эљ[™ПЊLЛЊЬЭљ[™П‚€ЩXЭ‚€Ь\Э‚€TХ€H\Щ\О€XЭ[ЫњЛЭ\ШYX\ќYXЭЌ€Ъ]‚€[YN€ЪYЭШЪ]Z[ЬВ€]€ќZ[Ъ[ЬЛЪ\Ы™[ЬЛФќ[›™\‹\‚€[ќ^‚€ќ[њЛ[ЫЋ€Xќ[ќK[]\Э€Э\О‚€H\Щ\О€XЭ[ЫњЛШЪXЪЫЭ]Ќ€H\Щ\О€ЭX›ЬЪ]ЛЩ›]\‹XXЭ[ЫђЊ‚€Ъ]‚€›]\‹]™\њЪ[ЫЋ€	ЮИ[ќ‹‘“UT—Х‘T”ТSУ€_B€Ъ[›™[€ЭX›B€H[YN€[њЭ[[ќ^\[™[ЪY\В€ќ[Ћ€€ЭYИ\YЩ]\]B€ЭYИ\YЩ][њЭ[^HЫ[™ИЫXZЩHљ[љKXќZ[ЩЛXЫЫ™љYИX™ЭЛLЛY]€X››XKY]€XњЩXЬ™]LKY]‚€H[YN€[њЭ[ќ\Э€\Щ\О€Ы^KЬќ\Э]ЫЫЪZ[ђЭX›B€Hќ[Ћ€›]\€X€Щ]€H[YN€ќZ[ќ\Э›Ь€[ќ^€ќ[Ћ€€Щќ\Э€Ш\™ЫИќZ[K\™[X\ЩB€Hќ[Ћ€›]\€ќZ[[ќ^K\™[X\ЩB€H[YN€ЫЬHќ\ЭX‚€ќ[Ћ€€Y€ИY€ќ\ЭЭ\™Щ]Ь™[X\ЩKЫXњЪYЭШЪ]Ьќ\ЭњЫИNИ[‚€Ьќ\ЭЭ\™Щ]Ь™[X\ЩKЫXњЪYЭШЪ]Ьќ\ЭњЫИќZ[Ы[ќ^ЮЌЬ™[X\ЩKШќ[™KИќYB€љB€H\Щ\О€XЭ[ЫњЛЭ\ШYX\ќYXЭЌ€Ъ]‚€[YN€ЪYЭШЪ][[ќ^€]€ќZ[Ы[ќ^ЮЌЬ™[X\ЩKШќ[™KВ‚€™[X\ЩN‚€™YYО€Ш[™›ЪYЪ[™ЭЬЛXXЫЬЛ[ќ^[ЬЧB€ќ[њЛ[ЫЋ€Xќ[ќK[]\Э€YЋ€Э\ќХЪ]
+Ъ]X‹њ™Y‹	Ь™YњЛЭYЬЛЙКB€\›Z\ЬЪ[ЫњО‚€ЫЫќ[ќО€Ьљ]B€Э\О‚€H\Щ\О€XЭ[ЫњЛЩЭЫ›ШYX\ќYXЭЌ€Ъ]‚€]€\ќYXЭВ€H[YN€Ь™X]HЪXЪЬЭ[\В€ќ[Ћ€€Щ\ќYXЭВ€љ[™€]\H€H[[YH	ФТLЌM”ХSTЙИ\љ[ќЫЬќ^€\™ЬИLЪLЌMњЭ[H€ТLЌM”ХSTВ€H[YN€Ь™X]H™[X\ЩB€\Щ\О€ЫЩќ›ЬЛШXЭ[Ы‹YЪ\™[X\ЩPЊ‚€Ъ]‚€љ[\О€€\ќYXЭЛКЉ‹К‚€Щ[™\]WЬ™[X\ЩWЫ›Э\О€ќYB
