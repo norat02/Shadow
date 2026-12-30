@@ -10,6 +10,7 @@ import '../../models/contact.dart';
 import '../../models/message.dart';
 import '../../services/chat_service.dart';
 import '../../services/session_service.dart';
+import '../../theme.dart';
 import '../../webrtc/peer_connection_manager.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -165,10 +166,54 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(contact.displayName),
+        titleSpacing: 0,
+        title: Row(
+          children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: ShadowTheme.avatarColor(contact.displayName),
+              child: Text(
+                contact.displayName.isNotEmpty
+                    ? contact.displayName[0].toUpperCase()
+                    : '?',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    contact.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    _statusLabel(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: _statusColor(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.fingerprint),
+            icon: const Icon(Icons.verified_user_outlined),
             tooltip: 'Mã số mã hóa',
             onPressed: () => Navigator.pushNamed(context, '/encryption-code',
                 arguments: {
@@ -179,11 +224,8 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.link),
+            tooltip: 'Manual connect',
             onPressed: _openConnectDialog,
-          ),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: _statusChip(),
           ),
         ],
       ),
@@ -192,6 +234,7 @@ class _ChatScreenState extends State<ChatScreen> {
           Expanded(
             child: ListView.builder(
               controller: _scroll,
+              padding: const EdgeInsets.symmetric(vertical: 8),
               itemCount: _msgs.length,
               itemBuilder: (ctx, i) => _bubble(_msgs[i]),
             ),
@@ -202,87 +245,175 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  Widget _statusChip() {
-    String label;
-    Color color;
+  String _statusLabel() {
     switch (_state) {
       case P2PState.connectedDirect:
-        label = AppLocalizations.of(context).statusDirect;
-        color = Colors.green;
-        break;
+        return AppLocalizations.of(context).statusDirect;
       case P2PState.connectedRelay:
-        label = AppLocalizations.of(context).statusRelay;
-        color = Colors.orange;
-        break;
+        return AppLocalizations.of(context).statusRelay;
       case P2PState.connecting:
-        label = AppLocalizations.of(context).statusConnecting;
-        color = Colors.blue;
-        break;
+        return AppLocalizations.of(context).statusConnecting;
       case P2PState.failed:
-        label = AppLocalizations.of(context).statusFailed;
-        color = Colors.red;
-        break;
+        return AppLocalizations.of(context).statusFailed;
       default:
-        label = AppLocalizations.of(context).statusDisconnected;
-        color = Colors.grey;
+        return AppLocalizations.of(context).statusDisconnected;
     }
-    return Chip(
-      label: Text(label,
-          style: const TextStyle(fontSize: 11, color: Colors.white)),
-      backgroundColor: color,
-    );
+  }
+
+  Color _statusColor() {
+    switch (_state) {
+      case P2PState.connectedDirect:
+        return ShadowTheme.neonGreen;
+      case P2PState.connectedRelay:
+        return Colors.orangeAccent;
+      case P2PState.connecting:
+        return ShadowTheme.neon;
+      case P2PState.failed:
+        return ShadowTheme.danger;
+      default:
+        return ShadowTheme.muted;
+    }
+  }
+
+  String _time(DateTime dt) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(dt.hour)}:${two(dt.minute)}';
   }
 
   Widget _bubble(Message m) {
     final isMe = m.senderId == (context.read<SessionService>().self?.id);
+    final radius = BorderRadius.only(
+      topLeft: const Radius.circular(16),
+      topRight: const Radius.circular(16),
+      bottomLeft: Radius.circular(isMe ? 16 : 4),
+      bottomRight: Radius.circular(isMe ? 4 : 16),
+    );
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: isMe ? const Color(0xFF7C3AED) : const Color(0xFF1C1C2E),
-          borderRadius: BorderRadius.circular(12),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.78,
         ),
-        child: m.type == MessageType.file
-            ? Row(
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          padding: const EdgeInsets.fromLTRB(12, 8, 10, 6),
+          decoration: BoxDecoration(
+            color: isMe ? ShadowTheme.bubbleOut : ShadowTheme.bubbleIn,
+            borderRadius: radius,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: m.type == MessageType.file
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.insert_drive_file_outlined,
+                            color: Colors.white70,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              m.attachmentName ?? 'file',
+                              style: const TextStyle(color: Colors.white),
+                            ),
+                          ),
+                          if (m.attachmentSize != null)
+                            Text(
+                              ' (${m.attachmentSize} B)',
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11,
+                              ),
+                            ),
+                        ],
+                      )
+                    : Text(
+                        m.text ?? '',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          height: 1.3,
+                        ),
+                      ),
+              ),
+              const SizedBox(height: 2),
+              Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.insert_drive_file, color: Colors.white70),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      m.attachmentName ?? 'file',
-                      style: const TextStyle(color: Colors.white),
+                  Text(
+                    _time(m.createdAt),
+                    style: const TextStyle(
+                      color: Colors.white54,
+                      fontSize: 11,
                     ),
                   ),
-                  if (m.attachmentSize != null)
-                    Text(' (${m.attachmentSize} B)',
-                        style: const TextStyle(
-                            color: Colors.white70, fontSize: 11)),
+                  if (isMe) ...[
+                    const SizedBox(width: 4),
+                    Icon(
+                      m.status == MessageStatus.read
+                          ? Icons.done_all
+                          : m.status == MessageStatus.failed
+                              ? Icons.error_outline
+                              : Icons.done,
+                      size: 14,
+                      color: m.status == MessageStatus.read
+                          ? ShadowTheme.neon
+                          : Colors.white54,
+                    ),
+                  ],
                 ],
-              )
-            : Text(m.text ?? ''),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
   Widget _inputBar() {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _input,
-                decoration: InputDecoration(
-                    hintText: AppLocalizations.of(context).messageHint),
+    return Container(
+      color: ShadowTheme.surface,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.attach_file),
+                color: ShadowTheme.muted,
+                onPressed: _sendFile,
               ),
-            ),
-            IconButton(icon: const Icon(Icons.attach_file), onPressed: _sendFile),
-            IconButton(icon: const Icon(Icons.send), onPressed: _send),
-          ],
+              Expanded(
+                child: TextField(
+                  controller: _input,
+                  minLines: 1,
+                  maxLines: 5,
+                  textInputAction: TextInputAction.newline,
+                  decoration: InputDecoration(
+                    hintText: AppLocalizations.of(context).messageHint,
+                    isDense: true,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              IconButton.filled(
+                onPressed: _send,
+                style: IconButton.styleFrom(
+                  backgroundColor: ShadowTheme.purple,
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.send, size: 20),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -8,6 +8,7 @@ import '../../models/group.dart';
 import '../../services/chat_service.dart';
 import '../../services/contact_service.dart';
 import '../../services/group_service.dart';
+import '../../theme.dart';
 
 class ChatListScreen extends StatefulWidget {
   const ChatListScreen({super.key});
@@ -75,22 +76,26 @@ class _ChatListScreenState extends State<ChatListScreen> {
         title: Text(AppLocalizations.of(context).chatListTitle),
         actions: [
           IconButton(
-            icon: const Icon(Icons.group_add),
+            icon: const Icon(Icons.group_add_outlined),
+            tooltip: 'New group',
             onPressed: () async {
               final g = await Navigator.pushNamed(context, '/create-group');
               if (g != null) _load();
             },
           ),
           IconButton(
-            icon: const Icon(Icons.qr_code),
+            icon: const Icon(Icons.qr_code_2),
+            tooltip: 'My QR',
             onPressed: () => Navigator.pushNamed(context, '/qr-show'),
           ),
           IconButton(
             icon: const Icon(Icons.qr_code_scanner),
+            tooltip: 'Scan QR',
             onPressed: () => Navigator.pushNamed(context, '/qr-scan'),
           ),
           IconButton(
-            icon: const Icon(Icons.settings),
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: 'Settings',
             onPressed: () => Navigator.pushNamed(context, '/settings'),
           ),
         ],
@@ -98,42 +103,110 @@ class _ChatListScreenState extends State<ChatListScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: (_contacts.isEmpty && _groups.isEmpty)
-            ? Center(child: Text(AppLocalizations.of(context).noContacts))
+            ? ListView(
+                children: [
+                  SizedBox(
+                    height: MediaQuery.of(context).size.height * 0.6,
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.chat_bubble_outline,
+                            size: 64,
+                            color: ShadowTheme.muted,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            AppLocalizations.of(context).noContacts,
+                            style: const TextStyle(color: ShadowTheme.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              )
             : ListView(
                 children: [
-                  if (_groups.isNotEmpty) ...[
-                    const Padding(
-                      padding: EdgeInsets.all(8),
-                      child: Text('Nhóm',
-                          style: TextStyle(fontWeight: FontWeight.bold)),
+                  ..._groups.map(
+                    (g) => _ChatRow(
+                      title: g.name,
+                      subtitle: 'Group',
+                      icon: Icons.group,
+                      color: ShadowTheme.avatarColor(g.name),
+                      onTap: () => _openGroup(g),
                     ),
-                    ..._groups.map((g) => ListTile(
-                          leading: const CircleAvatar(child: Icon(Icons.group)),
-                          title: Text(g.name),
-                          onTap: () => _openGroup(g),
-                        )),
-                  ],
-                  if (_contacts.isNotEmpty) ...[
-                    const Padding(
-                      padding: EdgeInsets.all(8),
-                      child: Text('Liên lạc',
-                          style: TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                  ..._contacts.map(
+                    (c) => _ChatRow(
+                      title: c.displayName,
+                      subtitle: c.verified
+                          ? AppLocalizations.of(context).verified
+                          : AppLocalizations.of(context).unverified,
+                      icon: c.verified ? null : Icons.person,
+                      color: ShadowTheme.avatarColor(c.displayName),
+                      initials: c.displayName.isNotEmpty
+                          ? c.displayName[0].toUpperCase()
+                          : '?',
+                      onTap: () => _openChat(c),
                     ),
-                    ..._contacts.map((c) => ListTile(
-                          leading: CircleAvatar(
-                              child: Text(c.displayName.isNotEmpty
-                                  ? c.displayName[0]
-                                  : '?')),
-                          title: Text(c.displayName),
-                          subtitle: Text(c.verified
-                              ? AppLocalizations.of(context).verified
-                              : AppLocalizations.of(context).unverified),
-                          onTap: () => _openChat(c),
-                        )),
-                  ],
+                  ),
                 ],
               ),
       ),
+    );
+  }
+}
+
+class _ChatRow extends StatelessWidget {
+  const _ChatRow({
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    required this.onTap,
+    this.icon,
+    this.initials,
+  });
+
+  final String title;
+  final String subtitle;
+  final Color color;
+  final VoidCallback onTap;
+  final IconData? icon;
+  final String? initials;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      leading: CircleAvatar(
+        radius: 26,
+        backgroundColor: color,
+        child: icon != null
+            ? Icon(icon, color: Colors.white)
+            : Text(
+                initials ?? '?',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+      ),
+      title: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+      ),
+      subtitle: Text(
+        subtitle,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(color: ShadowTheme.muted, fontSize: 14),
+      ),
+      onTap: onTap,
     );
   }
 }
