@@ -5,6 +5,19 @@ import 'package:flutter/material.dart';
 import '../../models/message.dart';
 import '../../theme.dart';
 
+/// Auto-delete timer options shared by chat screens.
+const messageTtlOptions = <int, String>{
+  0: 'Tắt',
+  10: '10 giây',
+  60: '1 phút',
+  3600: '1 giờ',
+  86400: '1 ngày',
+  604800: '1 tuần',
+};
+
+String messageTtlLabel(int seconds) =>
+    messageTtlOptions[seconds] ?? 'Tắt';
+
 /// Short preview text for reply quotes and lists.
 String messagePreview(Message m) {
   switch (m.type) {
