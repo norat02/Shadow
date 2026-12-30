@@ -116,6 +116,12 @@ jobs:
           channel: stable
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
+      - name: Restore macOS project if missing
+        run: |
+          if [ ! -f macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_1024.png ]; then
+            flutter create --platforms=macos --project-name shadowchat_zero_max .
+            git checkout -- macos
+          fi
       - run: flutter pub get
       - name: Build Rust for macOS
         run: |
@@ -144,6 +150,12 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios
+      - name: Restore iOS project if missing
+        run: |
+          if [ ! -f ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png ]; then
+            flutter create --platforms=ios --project-name shadowchat_zero_max .
+            git checkout -- ios
+          fi
       - name: Set iOS deployment target
         run: |
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 12.0/IPHONEOS_DEPLOYMENT_TARGET = 13.0/g' ios/Runner.xcodeproj/project.pbxproj
