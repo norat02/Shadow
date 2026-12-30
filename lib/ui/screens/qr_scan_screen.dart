@@ -31,9 +31,10 @@ class _QrScanScreenState extends State<QrScanScreen> {
       _handled = false;
       return;
     }
-    await context.read<ContactService>().upsert(contact);
+    final contactService = context.read<ContactService>();
     // derive conversation key from peer x25519
     final km = context.read<KeyManager>();
+    await contactService.upsert(contact);
     final convId = 'conv_${contact.id}';
     await km.deriveConversationKeyFromPeer(
       conversationId: convId,

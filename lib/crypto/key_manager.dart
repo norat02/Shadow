@@ -68,7 +68,7 @@ class KeyManager {
       generation: 1,
       createdAt: DateTime.now(),
     );
-    await keystore.write('ck_${conversationId}', _encodeCk(ck));
+    await keystore.write('ck_$conversationId', _encodeCk(ck));
     return ck;
   }
 
@@ -101,7 +101,8 @@ class KeyManager {
       createdAt: DateTime.now(),
     );
     await keystore.write('ck_$conversationId', _encodeCk(ck));
-    await keystore.write('ck_${conversationId}_revoked_gen', '${old?.generation ?? 0}');
+    await keystore.write(
+        'ck_${conversationId}_revoked_gen', '${old?.generation ?? 0}');
     return ck;
   }
 
@@ -121,7 +122,8 @@ class KeyManager {
   }
 
   String _encodeCk(ConversationKey ck) => base64Encode(
-        utf8.encode('${ck.conversationId}|${ck.aesKeyBase64}|${ck.generation}|${ck.createdAt.millisecondsSinceEpoch}|${ck.revoked ? 1 : 0}'),
+        utf8.encode(
+            '${ck.conversationId}|${ck.aesKeyBase64}|${ck.generation}|${ck.createdAt.millisecondsSinceEpoch}|${ck.revoked ? 1 : 0}'),
       );
 
   ConversationKey _decodeCk(String raw) {

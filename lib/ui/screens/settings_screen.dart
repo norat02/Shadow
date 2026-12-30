@@ -97,10 +97,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           Padding(
-            padding: EdgeInsets.all(16),
+            padding: const EdgeInsets.all(16),
             child: Text(
               AppLocalizations.of(context).settingsNote,
-              style: TextStyle(fontSize: 12, color: Colors.grey),
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
             ),
           ),
         ],

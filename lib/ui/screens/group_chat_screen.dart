@@ -45,31 +45,32 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   }
 
   Future<void> _load() async {
-    final msgs =
-        await context.read<ChatService>().messagesFor(conversationId);
-    final memberIds =
-        await context.read<GroupService>().memberIds(group.id);
+    final chatService = context.read<ChatService>();
+    final groupService = context.read<GroupService>();
+    final contactService = context.read<ContactService>();
+    final keys = context.read<SessionService>().keys;
+    final msgs = await chatService.messagesFor(conversationId);
+    final memberIds = await groupService.memberIds(group.id);
     final contacts = <Contact>[];
     for (final id in memberIds) {
-      final c = await context.read<ContactService>().get(id);
+      final c = await contactService.get(id);
       if (c != null) contacts.add(c);
     }
+    if (!mounted) return;
     setState(() {
       _msgs = msgs;
       _members = contacts;
     });
     // ensure conversation exists
-    final chat = context.read<ChatService>();
-    final conv = await chat.getConversation(conversationId);
+    final conv = await chatService.getConversation(conversationId);
     if (conv == null) {
-      await chat.upsertConversation(Conversation(
+      await chatService.upsertConversation(Conversation(
         id: conversationId,
         groupId: group.id,
         isGroup: true,
       ));
     }
     // Only the owner creates the group key. Members receive it from the owner.
-    final keys = context.read<SessionService>().keys;
     final me = await keys.loadIdentity();
     final ck = await keys.loadConversationKey(conversationId);
     if (ck == null && me != null && me.id == group.ownerId) {
@@ -205,6 +206,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     if (text.isEmpty) return;
     _input.clear();
     final session = context.read<SessionService>();
+    final messenger = ScaffoldMessenger.of(context);
     final memberIds = _members.map((m) => m.id).toList();
     await _distributeToAll();
     try {
@@ -216,18 +218,19 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       );
       setState(() => _msgs = [..._msgs, msg]);
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
           SnackBar(content: Text('Lỗi gửi: $e')));
     }
   }
 
   Future<void> _sendFile() async {
+    final session = context.read<SessionService>();
+    final messenger = ScaffoldMessenger.of(context);
     final res = await FilePicker.platform.pickFiles();
     if (res == null || res.files.isEmpty) return;
     final path = res.files.first.path;
     if (path == null) return;
     final file = File(path);
-    final session = context.read<SessionService>();
     final memberIds = _members.map((m) => m.id).toList();
     await _distributeToAll();
     try {
@@ -239,7 +242,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       );
       setState(() => _msgs = [..._msgs, msg]);
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
           SnackBar(content: Text('Lỗi gửi: $e')));
     }
   }

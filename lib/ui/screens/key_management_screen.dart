@@ -54,7 +54,7 @@ class _KeyManagementScreenState extends State<KeyManagementScreen> {
             const SizedBox(height: 24),
             Text(
               AppLocalizations.of(context).keyInfo,
-              style: TextStyle(fontSize: 12, color: Colors.grey),
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
             ),
           ],
         ),

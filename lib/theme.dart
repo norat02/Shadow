@@ -12,7 +12,7 @@ class ShadowTheme {
   static const Color danger = Color(0xFFFF3B5C);
 
   static ThemeData dark() {
-    final scheme = ColorScheme.dark(
+    const scheme = ColorScheme.dark(
       primary: purple,
       secondary: neon,
       surface: surface,

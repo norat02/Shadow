@@ -32,9 +32,11 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
   Future<void> _create() async {
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) return;
+    final identityService = context.read<IdentityService>();
+    final groupService = context.read<GroupService>();
     setState(() => _saving = true);
-    final identity = await context.read<IdentityService>().load();
-    final group = await context.read<GroupService>().createGroup(
+    final identity = await identityService.load();
+    final group = await groupService.createGroup(
           name: name,
           ownerId: identity?.id ?? 'me',
           memberContactIds: _selected.toList(),

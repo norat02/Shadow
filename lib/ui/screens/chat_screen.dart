@@ -130,30 +130,34 @@ class _ChatScreenState extends State<ChatScreen> {
     if (text.isEmpty) return;
     _input.clear();
     final session = context.read<SessionService>();
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     try {
       final msg =
           await session.sendText(conversationId: conversationId, text: text);
       setState(() => _msgs = [..._msgs, msg]);
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(AppLocalizations.of(context).sendError(e.toString()))));
+      messenger.showSnackBar(
+          SnackBar(content: Text(l10n.sendError(e.toString()))));
     }
   }
 
   Future<void> _sendFile() async {
+    final session = context.read<SessionService>();
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final res = await FilePicker.platform.pickFiles();
     if (res == null || res.files.isEmpty) return;
     final path = res.files.first.path;
     if (path == null) return;
     final file = File(path);
-    final session = context.read<SessionService>();
     try {
       final msg = await session.sendFile(
           conversationId: conversationId, file: file);
       setState(() => _msgs = [..._msgs, msg]);
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(AppLocalizations.of(context).sendError(e.toString()))));
+      messenger.showSnackBar(
+          SnackBar(content: Text(l10n.sendError(e.toString()))));
     }
   }
 

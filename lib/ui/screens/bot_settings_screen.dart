@@ -66,6 +66,7 @@ class _BotSettingsScreenState extends State<BotSettingsScreen> {
   }
 
   Future<void> _create() async {
+    final bots = context.read<BotService>();
     final nameCtrl = TextEditingController(text: 'MyBot');
     final name = await showDialog<String>(
       context: context,
@@ -86,7 +87,7 @@ class _BotSettingsScreenState extends State<BotSettingsScreen> {
     );
     if (name == null || name.isEmpty) return;
     setState(() => _busy = true);
-    final raw = await context.read<BotService>().createToken(name: name);
+    final raw = await bots.createToken(name: name);
     if (!mounted) return;
     setState(() {
       _tokenCtrl.text = raw;

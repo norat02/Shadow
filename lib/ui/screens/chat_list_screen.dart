@@ -26,8 +26,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Future<void> _load() async {
-    final c = await context.read<ContactService>().all();
-    final g = await context.read<GroupService>().groups();
+    final contactService = context.read<ContactService>();
+    final groupService = context.read<GroupService>();
+    final c = await contactService.all();
+    final g = await groupService.groups();
+    if (!mounted) return;
     setState(() {
       _contacts = c;
       _groups = g;
