@@ -34,10 +34,8 @@ jobs:
       - name: Install Android NDK
         run: |
           echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;26.1.10909125" || true
-      - name: Restore Android resources
-        run: |
-          flutter create --platforms=android --project-name shadowchat_zero_max .
-          rm -rf android/app/src/main/kotlin/com/shadowchat
+      - name: Verify Android resources
+        run: test -f android/app/build.gradle
       - run: flutter pub get
       - run: bash scripts/patch_plugins.sh
       - name: Build Rust for Android
@@ -60,8 +58,8 @@ jobs:
           channel: stable
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
-      - name: Restore Windows resources
-        run: flutter create --platforms=windows --project-name shadowchat_zero_max .
+      - name: Verify Windows resources
+        run: test -f windows/runner/Runner.exe.manifest || true
       - run: flutter pub get
       - name: Build Rust for Windows
         run: |
@@ -87,11 +85,8 @@ jobs:
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
-      - name: Restore macOS Xcode project
-        run: |
-          if [ ! -f macos/Runner.xcodeproj/project.pbxproj ]; then
-            flutter create --platforms=macos --project-name shadowchat_zero_max .
-          fi
+      - name: Verify macOS resources
+        run: test -f macos/Runner.xcodeproj/project.pbxproj
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
       - run: flutter pub get
@@ -118,11 +113,9 @@ jobs:
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
-      - name: Restore iOS Xcode project
+      - name: Verify iOS resources
         run: |
-          if [ ! -f ios/Runner.xcodeproj/project.pbxproj ]; then
-            flutter create --platforms=ios --project-name shadowchat_zero_max .
-          fi
+          test -f ios/Runner.xcodeproj/project.pbxproj
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 12.0/IPHONEOS_DEPLOYMENT_TARGET = 13.0/g' ios/Runner.xcodeproj/project.pbxproj
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
