@@ -1,159 +1,180 @@
-# Huong dan tao Bot cho ShadowChat Zero MAX
+# Hướng dẫn tạo Bot cho ShadowChat Zero MAX
 
-ShadowChat khong co may chu trung tam. Bot cung la mot **peer P2P** nhu moi nguoi dung khac: no co danh tinh (khoa X25519 + Ed25519), trao doi khoa hoi thoai qua X25519, va gui/nhan tin nhan ma hoa AES-256-GCM qua WebRTC DataChannel.
+ShadowChat không có máy chủ trung tâm. Bot cũng là một **peer P2P** như mọi người dùng khác: nó có danh tính (khóa X25519 + Ed25519), trao đổi khóa hội thoại qua X25519, và gửi/nhận tin nhắn mã hóa AES-256-GCM qua WebRTC DataChannel.
 
-Huong dan nay cho ban tu tao bot theo y minh, tu host va tu code, giong Telegram Bot nhung chay ngang hang.
+Hướng dẫn này cho bạn tự tạo bot theo ý mình, tự host và tự code, giống Telegram Bot nhưng chạy ngang hàng.
 
-## 1. Khai niem "Bot token"
+## 1. Khái niệm "Bot token"
 
-Trong ShadowChat, "token" cua bot la **goi danh tinh** (identity bundle) chua khoa cong khai cua bot:
+Trong ShadowChat, "token" của bot là **gói danh tính** (identity bundle) chứa khóa công khai của bot:
 
 ```json
 {
-  "id": "<uuid cua bot>",
+  "id": "<uuid của bot>",
   "name": "MyBot",
   "ed25519PublicKey": "<base64>",
   "x25519PublicKey": "<base64>"
 }
 ```
 
-Ban tao goi nay bang script `tools/bot_example/gen_token.py` (xem muc 4). Sau do:
+Bạn tạo gói này bằng script `tools/bot_example/gen_token.py` (xem mục 4). Sau đó:
 
-1. Nguoi dung import goi danh tinh cua bot vao app (them lien lac) — tuong duong "tao bot" trong Telegram.
-2. Bot import danh tinh cua nguoi dung (hoac quet QR) — de hai ben tinh ra cung khoa hoi thoai (X25519).
-3. Hai ben trao doi SDP/ICE (bundle) de mo kenh WebRTC.
-4. Bot gui/nhan tin nhan ma hoa.
+1. Người dùng import gói danh tính của bot vào app (thêm liên lạc) — tương đương "tạo bot" trong Telegram.
+2. Bot import danh tính của người dùng (hoặc quét QR) — để hai bên tính ra cùng khóa hội thoại (X25519).
+3. Hai bên trao đổi SDP/ICE (bundle) để mở kênh WebRTC.
+4. Bot gửi/nhận tin nhắn mã hóa.
 
-Khong co "BotFather" trung tam: token do chinh ban tao va phan phoi.
+Không có "BotFather" trung tâm: token do chính bạn tạo và phân phối.
 
-## 2. Tao danh tinh bot (token)
+## 2. Tạo danh tính bot (token)
 
-Chay script:
+Chạy script:
 
 ```bash
 cd tools/bot_example
 python3 gen_token.py --name "MyBot" --out bot_token.json
 ```
 
-Ket qua `bot_token.json` chua khoa rieng (giu bi mat) va khoa cong khai (phan phoi). File `bot_token.json` **khong duoc commit**.
+Kết quả `bot_token.json` chứa khóa riêng (giữ bí mật) và khóa công khai (phân phối). File `bot_token.json` **không được commit** (đã có trong .gitignore mẫu).
 
-## 3. Them bot vao app (phia nguoi dung)
+## 3. Thêm bot vào app (phía người dùng)
 
-1. Nguoi dung mo app -> "Quet QR" va quet ma QR do bot hien thi (ma QR chua identity bundle cua bot).
-2. Hoac nguoi dung dan identity bundle (khoa cong khai) cua bot vao app (neu app ho tro nhap tay).
-3. App tinh khoa hoi thoai tu X25519 (shared secret -> HKDF-SHA256).
-4. Trao doi SDP/ICE de mo kenh P2P (xem muc 5).
+Hiện tại app thêm liên lạc qua quét QR hoặc nhập bundle. Để thêm bot:
 
-Bot cung can danh tinh cua nguoi dung de tinh cung khoa. Cach don gian nhat: bot hien thi QR cua minh; nguoi dung quet; sau do app hien thi bundle SDP; nguoi dung copy bundle do va dan vao bot (hoac nguoc lai). Quy trinh giong muc 6 cua README.
+1. Người dùng mở app -> "Quét QR" và quét mã QR do bot hiển thị (mã QR chứa identity bundle của bot).
+2. Hoặc người dùng dán identity bundle (khóa công khai) của bot vào app (nếu app hỗ trợ nhập tay).
+3. App tính khóa hội thoại từ X25519 (shared secret -> HKDF-SHA256).
+4. Trao đổi SDP/ICE để mở kênh P2P (xem mục 5).
 
-## 4. Cac file vi du
+Bot cũng cần danh tính của người dùng để tính cùng khóa. Cách đơn giản nhất: bot hiển thị QR của mình; người dùng quét; sau đó app hiển thị bundle SDP; người dùng copy bundle đó và dán vào bot (hoặc ngược lại). Quy trình giống mục 6 của README.
 
-- `tools/bot_example/gen_token.py` — tao danh tinh bot.
-- `tools/bot_example/bot.py` — bot mau (echo) dung Python, minh hoa crypto va framing.
-- `tools/bot_example/requirements.txt` — thu vien can cai.
+## 4. Các file ví dụ
 
-## 5. Trao doi SDP/ICE (signaling thu cong)
+- `tools/bot_example/gen_token.py` — tạo danh tính bot.
+- `tools/bot_example/bot.py` — bot mẫu (echo) dùng Python, minh họa crypto và framing.
+- `tools/bot_example/requirements.txt` — thư viện cần cài.
 
-ShadowChat khong bat buoc signaling server. De bot va app ket noi:
+## 5. Trao đổi SDP/ICE (signaling thủ công)
 
-1. Bot tao offer -> in ra "local bundle" (base64 cua JSON `{sdp, type, candidates}`).
-2. Nguoi dung dan bundle cua bot vao app (hoac quet QR).
-3. App tao answer -> in ra bundle.
-4. Nguoi dung dan bundle cua app vao bot (stdin).
-5. Ca hai ap dung bundle cua ben kia -> kenh WebRTC mo.
+ShadowChat không bắt buộc signaling server. Để bot và app kết nối:
 
-Bot mau `bot.py` dung stdin/stdout de lam viec nay.
+1. Bot tạo offer -> in ra "local bundle" (base64 của JSON `{sdp, type, candidates}`).
+2. Người dùng dán bundle của bot vào app (hoặc quét QR).
+3. App tạo answer -> in ra bundle.
+4. Người dùng dán bundle của app vào bot (stdin).
+5. Cả hai áp dụng bundle của bên kia -> kênh WebRTC mở.
 
-## 6. Dinh dang wire message
+Bot mẫu `bot.py` dùng stdin/stdout để làm việc này.
 
-Moi tin nhan di qua DataChannel la JSON UTF-8. Hai loai:
+## 6. Định dạng wire message
 
-### 6.1 Tin nhan van ban
+Mọi tin nhắn đi qua DataChannel là JSON UTF-8. Hai loại:
+
+### 6.1 Tin nhắn văn bản
 
 ```json
 {
   "v": 1,
-  "id": "<uuid tin nhan>",
+  "id": "<uuid tin nhắn>",
   "conv": "<conversationId>",
-  "from": "<id nguoi gui>",
-  "to": "<id nguoi nhan hoac groupId>",
+  "from": "<id người gửi>",
+  "to": "<id người nhận hoặc groupId>",
   "type": "text",
   "ts": 1700000000000,
   "counter": 1,
   "c": "<cipherText base64>",
   "n": "<nonce base64 (12 byte)>",
   "m": "<mac base64 (16 byte)>",
-  "sig": "<chu ky Ed25519 base64>"
+  "sig": "<chữ ký Ed25519 base64>"
 }
 ```
 
-- `cipherText` = AES-256-GCM(plaintext) voi khoa hoi thoai.
+- `cipherText` = AES-256-GCM(plaintext) với khóa hội thoại.
 - `sig` = Ed25519_sign(senderPriv, UTF8(conv|counter|c)).
-- Ben nhan kiem tra replay (counter), giai ma, xac minh chu ky.
+- Bên nhận kiểm tra replay (counter), giải mã, xác minh chữ ký.
 
 ### 6.2 File
 
-Bat dau bang `file_start`, sau do nhieu `file_chunk`:
+Bắt đầu bằng `file_start`, sau đó nhiều `file_chunk`:
 
 ```json
 {"kind":"file_start","id":"...","conv":"...","from":"...","to":"...","name":"a.png","size":1234,"total":2,"n":"...","m":"..."}
-{"kind":"file_chunk","id":"...","idx":0,"data":"<base64 chunk cua cipherText>"}
+{"kind":"file_chunk","id":"...","idx":0,"data":"<base64 chunk của cipherText>"}
 {"kind":"file_chunk","id":"...","idx":1,"data":"..."}
 ```
 
-Ben nhan ghep cac chunk theo `idx`, giai ma AES-GCM ra bytes, luu file.
+Bên nhận ghép các chunk theo `idx`, giải mã AES-GCM ra bytes, lưu file.
+
+### 6.2b Tin nhắn điều khiển `group_key`
+
+Owner nhóm gửi khóa nhóm AES-256 cho từng thành viên đã kết nối:
+
+```json
+{
+  "kind": "group_key",
+  "conv": "group_<groupId>",
+  "from": "<id owner>",
+  "to": "<id thành viên>",
+  "gk": "<group key base64, đã mã hóa AES-GCM bằng wrap key>",
+  "n": "<nonce base64>",
+  "m": "<mac base64>",
+  "sig": "<Ed25519 over group_key|conv|gk>"
+}
+```
+
+- Wrap key = HKDF-SHA256(X25519(ownerPriv, memberX25519Pub), info = `group_key|<groupId>`).
+- Thành viên xác minh chữ ký của owner, giải mã lấy khóa nhóm, lưu vào `ck_group_<groupId>`, rồi giải mã tin nhắn/file nhóm.
+- Bot ở vai trò thành viên nhận `group_key` tự động khi kết nối với owner; bot ở vai trò owner phải gửi khóa này cho từng thành viên.
 
 ### 6.3 ConversationId
 
-- Chat 1-1: `conv_<contactId>` (khuyen nghi: `conv_<id bot>` khi nguoi dung chat voi bot, va bot dung cung gia tri).
-- Chat nhom: `group_<groupId>`.
+- Chat 1-1: `conv_<contactId>` (id của người còn lại? thực tế app dùng `conv_<contact.id>` của bên nhận; bot và app phải dùng **cùng** conversationId). Khuyến nghị: `conv_<id bot>` khi người dùng chat với bot, và bot dùng cùng giá trị.
+- Chat nhóm: `group_<groupId>`.
 
-## 7. Crypto chi tiet
+## 7. Crypto chi tiết
 
-| Muc dich | Thuat toan |
+| Mục đích | Thuật toán |
 |---|---|
-| Danh tinh | Ed25519 (ky), X25519 (trao doi khoa) |
-| Tin nhan | AES-256-GCM |
-| Suy ra khoa hoi thoai | X25519 shared secret -> HKDF-SHA256 (salt rong, info = conversationId, output 32 byte) |
-| Chu ky tin nhan | Ed25519 over UTF8(`{conv}|{counter}|{c}`) |
-| Chong phat lai | counter tang dan theo hoi thoai |
+| Danh tính | Ed25519 (ký), X25519 (trao đổi khóa) |
+| Tin nhắn | AES-256-GCM |
+| Suy ra khóa hội thoại | X25519 shared secret -> HKDF-SHA256 (salt rỗng, info = conversationId, output 32 byte) |
+| Chữ ký tin nhắn | Ed25519 over UTF8(`{conv}|{counter}|{c}`) |
+| Chống phát lại | counter tăng dần theo hội thoại |
 
-HKDF dung `Hkdf(hmac: Hmac.sha256(), outputLength: 32)` voi salt rong va info = conversationId (UTF-8). Khop voi goi `cryptography` cua Dart.
+Lưu ý: HKDF dùng `Hkdf(hmac: Hmac.sha256(), outputLength: 32)` với `nonce` (salt) rỗng và `info` = conversationId (UTF-8). Khớp với gói `cryptography` của Dart.
 
-## 8. Vi du bot echo (Python)
+## 8. Ví dụ bot echo (Python)
 
-Xem `tools/bot_example/bot.py`. Bot mau:
+Xem `tools/bot_example/bot.py`. Bot mẫu:
 
-1. Tai danh tinh tu `bot_token.json`.
-2. In local bundle (sau khi nguoi dung dan remote bundle).
-3. Nhan tin nhan, giai ma, in ra, gui lai "Echo: ...".
+1. Tải danh tính từ `bot_token.json`.
+2. In local bundle (sau khi người dùng dán remote bundle).
+3. Nhận tin nhắn, giải mã, in ra, gửi lại "Echo: ...".
 
-Bot mau dung manual bundle exchange qua stdin/stdout. De chay:
+Bot mẫu dùng manual bundle exchange qua stdin/stdout. Để chạy:
 
 ```bash
 pip install -r requirements.txt
 python3 bot.py --token bot_token.json
 ```
 
-Kiem tra crypto: `python3 bot.py --demo`.
+## 9. Tự host bot
 
-## 9. Tu host bot
+- Bot là một process chạy liên tục (server của bạn). Nó giữ khóa riêng trong file an toàn.
+- Có thể chạy trên VPS, Raspberry Pi, máy cá nhân.
+- Vì P2P, bot cần kết nối mạng ra internet (hoặc cùng LAN với người dùng) để WebRTC hoạt động. Nếu sau NAT, có thể cần TURN server (tự host coturn).
+- Bot có thể phục vụ nhiều người dùng: mỗi người dùng là một peer riêng; bot giữ danh sách peer và khóa hội thoại cho từng người.
 
-- Bot la mot process chay lien tuc (server cua ban). No giu khoa rieng trong file an toan.
-- Co the chay tren VPS, Raspberry Pi, may ca nhan.
-- Vi P2P, bot can ket noi mang ra internet (hoac cung LAN voi nguoi dung) de WebRTC hoat dong. Neu sau NAT, co the can TURN server (tu host coturn).
-- Bot co the phuc vu nhieu nguoi dung: moi nguoi dung la mot peer rieng; bot giu danh sach peer va khoa hoi thoai cho tung nguoi.
+## 10. Hạn chế hiện tại
 
-## 10. Han che hien tai
+- App chưa có HTTP API/Webhook như Telegram; bot phải implement giao thức P2P (WebRTC + crypto) như trên.
+- Chưa có "BotFather": bạn tự tạo và phân phối token.
+- Nhóm: bot có thể tham gia nhóm như thành viên (mesh) và nhận khóa nhóm từ owner qua `group_key`. Bot phải tự quản lý kết nối với từng thành viên.
+- Chưa có push notification; bot phải chủ động poll/duy trì kết nối.
 
-- App chua co HTTP API/Webhook nhu Telegram; bot phai implement giao thuc P2P (WebRTC + crypto) nhu tren.
-- Chua co "BotFather": ban tu tao va phan phoi token.
-- Nhom: bot co the tham gia nhom nhu thanh vien (mesh), nhung phai tu quan ly ket noi voi tung thanh vien.
-- Chua co push notification; bot phai chu dong poll/duy tri ket noi.
+## 11. Gợi ý mở rộng
 
-## 11. Goi y mo rong
-
-- Viet bot bang Node.js/Go/Rust dung `libsodium` + `node-webrtc`/`webrtc-rs`.
-- Them webhook: bot nhan tin nhan qua DataChannel va goi HTTP webhook cua ban.
-- Them lenh `/start`, `/help` nhu Telegram bang cach parse text o phia bot.
-- Luu conversation key va peer list vao DB cua bot de khoi phuc sau restart.
+- Viết bot bằng Node.js/Go/Rust dùng `libsodium` + `node-webrtc`/`webrtc-rs`.
+- Thêm webhook: bot nhận tin nhắn qua DataChannel và gọi HTTP webhook của bạn.
+- Thêm lệnh `/start`, `/help` như Telegram bằng cách parse text ở phía bot.
+- Lưu conversation key và peer list vào DB của bot để khôi phục sau restart.

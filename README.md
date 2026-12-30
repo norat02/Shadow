@@ -124,6 +124,14 @@ Lưu ý: P2P trực tiếp chỉ được xác nhận sau khi `RTCPeerConnection
 - Không ghi nội dung tin nhắn vào log.
 - Nội dung thông báo bị ẩn (không implement push notification; chỉ local).
 
+## 7b. Nhóm và phân phối khóa nhóm
+
+- Người tạo nhóm (owner) tạo khóa AES-256 của nhóm `group_<groupId>`.
+- Khi một thành viên kết nối P2P với owner (mesh), owner gửi khóa nhóm cho thành viên đó qua tin nhắn điều khiển `group_key`. Khóa nhóm được mã hóa bằng khóa bọc (wrap key) suy ra từ X25519 giữa owner và thành viên (HKDF info = `group_key|<groupId>`), kèm chữ ký Ed25519 của owner.
+- Thành viên xác minh chữ ký, giải mã và lưu khóa nhóm, rồi giải mã được tin nhắn/file nhóm.
+- Bộ đếm chống phát lại tính theo từng người gửi (conversationId + senderId) để nhiều thành viên gửi cùng lúc không đè nhau.
+- Thành viên chưa nhận khóa nhóm sẽ chưa gửi/đọc được tin nhắn nhóm cho tới khi kết nối với owner.
+
 ## 8. Giới hạn / tính năng chưa hoàn thiện
 
 - Tin nhắn thoại: chưa implement UI và ghi âm (đã bỏ gói audio do không tương thích build). Model hỗ trợ `MessageType.voice` cho tương lai.
