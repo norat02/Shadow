@@ -2,7 +2,6 @@ import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
 
-/// The translations for English (`en`).
 class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
@@ -107,7 +106,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wipeIdentity => 'Wipe identity';
 
   @override
-  String get settingsNote => 'Note: the signaling server only exchanges connection setup info and does not relay message content. TURN is not used by default.';
+  String get settingsNote => 'Messages and files are sent peer-to-peer over the encrypted data channel. No server relays content. Connection setup is done manually (or via QR) without a server.';
 
   @override
   String backupSaved(String path) {

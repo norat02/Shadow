@@ -2,7 +2,6 @@ import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
 
-/// The translations for Vietnamese (`vi`).
 class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
@@ -107,7 +106,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get wipeIdentity => 'Xóa danh tính (wipe)';
 
   @override
-  String get settingsNote => 'Lưu ý: signaling server chỉ trao đổi thông tin thiết lập kết nối, không chuyển tiếp nội dung tin nhắn. TURN không dùng mặc định.';
+  String get settingsNote => 'Tin nhắn và file được gửi trực tiếp peer-to-peer qua kênh dữ liệu mã hóa. Không có máy chủ nào chuyển tiếp nội dung. Thiết lập kết nối thực hiện thủ công (hoặc qua QR) không cần server.';
 
   @override
   String backupSaved(String path) {

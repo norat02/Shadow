@@ -1,12 +1,16 @@
 {
   "appTitle": "ShadowChat Zero MAX",
+  "@appTitle": {"description": "Application title"},
+
   "createIdentityTitle": "创建新身份。密钥存储在 Android Keystore 中。",
   "displayNameLabel": "显示名称",
   "createIdentityButton": "创建身份",
+
   "chatListTitle": "ShadowChat",
   "noContacts": "暂无联系人。扫描二维码添加。",
   "verified": "已验证",
   "unverified": "未验证",
+
   "manualConnectTitle": "手动 P2P 连接",
   "localSdpLabel": "本地 SDP（发送给对方）：",
   "remoteSdpLabel": "远程 SDP",
@@ -15,24 +19,31 @@
   "close": "关闭",
   "apply": "应用",
   "sendError": "发送失败：{error}",
+  "@sendError": {"placeholders": {"error": {"type": "String"}}},
   "statusDirect": "P2P 直连",
   "statusRelay": "经中继",
   "statusConnecting": "连接中",
   "statusFailed": "失败",
   "statusDisconnected": "未连接",
   "messageHint": "消息...",
+
   "myQrTitle": "我的二维码",
   "showQrSubtitle": "让他人扫描以添加联系人。",
+
   "scanQrTitle": "扫描二维码",
   "invalidQr": "无效的二维码",
   "addedContact": "已添加 {name}",
+  "@addedContact": {"placeholders": {"name": {"type": "String"}}},
   "qrUnsupported": "此平台不支持扫描二维码。\n请使用 Android/iOS/macOS/Web。",
+
   "securitySettingsTitle": "安全设置",
   "keyManagement": "管理加密密钥",
   "backupData": "备份加密数据",
   "wipeIdentity": "清除身份（wipe）",
-  "settingsNote": "注意：信令服务器仅交换连接建立信息，不转发消息内容。默认不使用 TURN。",
+  "settingsNote": "消息和文件通过加密的数据通道点对点发送。没有服务器转发内容。连接建立手动完成（或通过二维码），无需服务器。",
   "backupSaved": "已保存：{path}",
+  "@backupSaved": {"placeholders": {"path": {"type": "String"}}},
+
   "keyManagementTitle": "密钥管理",
   "conversationIdLabel": "会话 ID",
   "rotateKey": "轮换密钥",
@@ -40,6 +51,7 @@
   "rotated": "密钥已轮换",
   "revoked": "密钥已吊销",
   "keyInfo": "每个会话都有独立的 AES-256 密钥。轮换会创建新密钥（增加 generation）。吊销会标记旧密钥。",
+
   "androidKeystoreNote": "创建新身份。密钥存储在 Android Keystore 中。",
   "language": "语言"
 }

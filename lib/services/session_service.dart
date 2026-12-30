@@ -1,7 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter_webrtc/flutter_webrtc.dart' hide MessageType;
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../crypto/crypto_service.dart';
@@ -10,8 +14,6 @@ import '../models/contact.dart';
 import '../models/identity.dart';
 import '../models/message.dart';
 import '../qr/qr_pairing_service.dart';
-import 'package:flutter_webrtc/flutter_webrtc.dart' hide MessageType;
-
 import '../webrtc/peer_connection_manager.dart';
 import '../webrtc/ice_config.dart';
 import 'chat_service.dart';
@@ -34,6 +36,8 @@ class SessionService {
 
   final _incoming = StreamController<Message>.broadcast();
   Stream<Message> get incoming => _incoming.stream;
+
+  final Map<String, _FileReceiveBuffer> _fileBuffers = {};
 
   SessionService({
     required this.keys,
@@ -76,16 +80,77 @@ class SessionService {
     } else {
       await peer!.handleAnswer(desc);
     }
-    localDescription = peer != null ? localDescription : null;
   }
 
   Future<void> addRemoteIce(Map<String, dynamic> candidate) async {
     await peer?.addIceCandidate(candidate);
   }
 
+  Future<String> buildLocalBundle() async {
+    await peer?.waitForIceGatheringComplete();
+    final desc = localDescription;
+    if (desc == null) return '';
+    final bundle = {
+      'sdp': desc.sdp,
+      'type': desc.type,
+      'candidates': peer!.localCandidates,
+    };
+    return base64Encode(utf8.encode(jsonEncode(bundle)));
+  }
+
+  Future<void> applyRemoteBundle(String raw) async {
+    if (peer == null) return;
+    String jsonStr = raw.trim();
+    try {
+      jsonStr = utf8.decode(base64Decode(jsonStr));
+    } catch (_) {}
+    final m = jsonDecode(jsonStr) as Map<String, dynamic>;
+    final sdp = m['sdp'] as String;
+    final type = m['type'] as String;
+    await handleRemoteDescription(sdp, type);
+    final cands = (m['candidates'] as List<dynamic>?) ?? const [];
+    for (final c in cands) {
+      await addRemoteIce(Map<String, dynamic>.from(c as Map));
+    }
+  }
+
   Future<void> _handleWireMessage(String raw) async {
     try {
       final env = jsonDecode(raw) as Map<String, dynamic>;
+      final kind = env['kind'] as String?;
+
+      if (kind == 'file_start') {
+        final id = env['id'] as String;
+        final convId = env['conv'] as String;
+        final buf = _FileReceiveBuffer(
+          id: id,
+          conversationId: convId,
+          senderId: env['from'] as String,
+          recipientId: env['to'] as String,
+          name: env['name'] as String,
+          size: env['size'] as int,
+          total: env['total'] as int,
+          nonceB64: env['n'] as String,
+          macB64: env['m'] as String,
+        );
+        _fileBuffers[id] = buf;
+        return;
+      }
+
+      if (kind == 'file_chunk') {
+        final id = env['id'] as String;
+        final buf = _fileBuffers[id];
+        if (buf == null) return;
+        final idx = env['idx'] as int;
+        buf.chunks[idx] = env['data'] as String;
+        buf.received++;
+        if (buf.received >= buf.total) {
+          await _finalizeReceivedFile(buf);
+          _fileBuffers.remove(id);
+        }
+        return;
+      }
+
       final convId = env['conv'] as String;
       final counter = env['counter'] as int;
       final senderId = env['from'] as String;
@@ -103,7 +168,8 @@ class SessionService {
       );
 
       if (env['sig'] != null && activeContact != null) {
-        final payload = Uint8List.fromList(utf8.encode('$convId|$counter|${env['c']}'));
+        final payload = Uint8List.fromList(
+            utf8.encode('$convId|$counter|${env['c']}'));
         final ok = await keys.verify(
           publicKeyB64: activeContact!.ed25519PublicKey,
           message: payload,
@@ -119,15 +185,50 @@ class SessionService {
         recipientId: env['to'] as String,
         type: MessageType.values.firstWhere((e) => e.name == env['type']),
         text: plain,
-        createdAt: DateTime.fromMillisecondsSinceEpoch(env['ts'] as int),
+        createdAt:
+            DateTime.fromMillisecondsSinceEpoch(env['ts'] as int),
         status: MessageStatus.delivered,
         nonceCounter: counter,
         signature: env['sig'] as String?,
       );
       await chat.insertMessage(msg);
       _incoming.add(msg);
-    } catch (_) {
-    }
+    } catch (_) {}
+  }
+
+  Future<void> _finalizeReceivedFile(_FileReceiveBuffer buf) async {
+    final keysSorted = buf.chunks.keys.toList()..sort();
+    final b64 = keysSorted.map((k) => buf.chunks[k]!).join();
+    final ck = await keys.loadConversationKey(buf.conversationId);
+    if (ck == null || ck.revoked) return;
+    final plainBytes = await crypto.aesDecryptBytes(
+      cipherB64: b64,
+      nonceB64: buf.nonceB64,
+      macB64: buf.macB64,
+      keyB64: ck.aesKeyBase64,
+    );
+    final dir = await getApplicationDocumentsDirectory();
+    final attachDir = Directory(p.join(dir.path, 'attachments'));
+    if (!await attachDir.exists()) await attachDir.create(recursive: true);
+    final safeName = buf.name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    final path = p.join(attachDir.path, '${buf.id}_$safeName');
+    await File(path).writeAsBytes(plainBytes);
+
+    final msg = Message(
+      id: buf.id,
+      conversationId: buf.conversationId,
+      senderId: buf.senderId,
+      recipientId: buf.recipientId,
+      type: MessageType.file,
+      attachmentPath: path,
+      attachmentName: buf.name,
+      attachmentSize: buf.size,
+      createdAt: DateTime.now(),
+      status: MessageStatus.delivered,
+      nonceCounter: 0,
+    );
+    await chat.insertMessage(msg);
+    _incoming.add(msg);
   }
 
   Future<Message> sendText({
@@ -141,8 +242,10 @@ class SessionService {
     if (ck == null) throw StateError('no conversation key');
     final counter = await chat.nextCounter(conversationId);
     final id = _uuid.v4();
-    final enc = await crypto.aesEncrypt(plaintext: text, keyB64: ck.aesKeyBase64);
-    final sigPayload = Uint8List.fromList(utf8.encode('$conversationId|$counter|${enc.cipherB64}'));
+    final enc =
+        await crypto.aesEncrypt(plaintext: text, keyB64: ck.aesKeyBase64);
+    final sigPayload = Uint8List.fromList(
+        utf8.encode('$conversationId|$counter|${enc.cipherB64}'));
     final sig = await keys.sign(sigPayload);
     final env = {
       'v': 1,
@@ -174,4 +277,91 @@ class SessionService {
     await chat.insertMessage(msg);
     return msg;
   }
+
+  Future<Message> sendFile({
+    required String conversationId,
+    required File file,
+  }) async {
+    if (self == null || activeContact == null || peer == null) {
+      throw StateError('no active session');
+    }
+    final ck = await keys.loadConversationKey(conversationId);
+    if (ck == null) throw StateError('no conversation key');
+    final bytes = await file.readAsBytes();
+    final name = p.basename(file.path);
+    final enc = await crypto.aesEncryptBytes(
+        plaintext: bytes, keyB64: ck.aesKeyBase64);
+    const chunkSize = 8192;
+    final payload = enc.cipherB64;
+    final chunks = <String>[];
+    for (var i = 0; i < payload.length; i += chunkSize) {
+      final end = (i + chunkSize < payload.length)
+          ? i + chunkSize
+          : payload.length;
+      chunks.add(payload.substring(i, end));
+    }
+    if (chunks.isEmpty) chunks.add('');
+    final id = _uuid.v4();
+    peer!.sendText(jsonEncode({
+      'kind': 'file_start',
+      'id': id,
+      'conv': conversationId,
+      'from': self!.id,
+      'to': activeContact!.id,
+      'name': name,
+      'size': bytes.length,
+      'total': chunks.length,
+      'n': enc.nonceB64,
+      'm': enc.macB64,
+    }));
+    for (var i = 0; i < chunks.length; i++) {
+      peer!.sendText(jsonEncode({
+        'kind': 'file_chunk',
+        'id': id,
+        'idx': i,
+        'data': chunks[i],
+      }));
+    }
+    final msg = Message(
+      id: id,
+      conversationId: conversationId,
+      senderId: self!.id,
+      recipientId: activeContact!.id,
+      type: MessageType.file,
+      attachmentPath: file.path,
+      attachmentName: name,
+      attachmentSize: bytes.length,
+      createdAt: DateTime.now(),
+      status: MessageStatus.sent,
+      nonceCounter: 0,
+    );
+    await chat.insertMessage(msg);
+    return msg;
+  }
+}
+
+class _FileReceiveBuffer {
+  final String id;
+  final String conversationId;
+  final String senderId;
+  final String recipientId;
+  final String name;
+  final int size;
+  final int total;
+  final String nonceB64;
+  final String macB64;
+  final Map<int, String> chunks = {};
+  int received = 0;
+
+  _FileReceiveBuffer({
+    required this.id,
+    required this.conversationId,
+    required this.senderId,
+    required this.recipientId,
+    required this.name,
+    required this.size,
+    required this.total,
+    required this.nonceB64,
+    required this.macB64,
+  });
 }

@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -27,7 +31,8 @@ class _ChatScreenState extends State<ChatScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_ready) return;
-    final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+    final args =
+        ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
     contact = args['contact'] as Contact;
     conversationId = args['conversationId'] as String;
     _ready = true;
@@ -59,9 +64,10 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> _openConnectDialog() async {
     final session = context.read<SessionService>();
-    final remoteCtrl = TextEditingController();
+    final bundleCtrl = TextEditingController();
     final typeCtrl = TextEditingController(text: 'answer');
-    final iceCtrl = TextEditingController();
+    final localBundle = await session.buildLocalBundle();
+    if (!mounted) return;
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -71,24 +77,36 @@ class _ChatScreenState extends State<ChatScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(AppLocalizations.of(context).localSdpLabel),
-              SelectableText(session.localDescription?.sdp ?? 'chưa có'),
+              SelectableText(localBundle.isNotEmpty ? localBundle : 'chưa có'),
               const SizedBox(height: 12),
-              TextField(controller: remoteCtrl, decoration: InputDecoration(labelText: AppLocalizations.of(context).remoteSdpLabel)),
-              TextField(controller: typeCtrl, decoration: InputDecoration(labelText: AppLocalizations.of(context).remoteTypeLabel)),
-              TextField(controller: iceCtrl, decoration: InputDecoration(labelText: AppLocalizations.of(context).remoteIceLabel)),
+              TextField(
+                controller: bundleCtrl,
+                maxLines: 4,
+                decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).remoteSdpLabel),
+              ),
+              TextField(
+                controller: typeCtrl,
+                decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).remoteTypeLabel),
+              ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(context).close)),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(AppLocalizations.of(context).close)),
           ElevatedButton(
             onPressed: () async {
-              await session.handleRemoteDescription(remoteCtrl.text, typeCtrl.text.trim());
-              if (iceCtrl.text.trim().isNotEmpty) {
-                try {
-                  // ignore: avoid_dynamic_calls
-                } catch (_) {}
-              }
+              final text = bundleCtrl.text.trim();
+              try {
+                if (text.startsWith('{') || _looksLikeBase64Bundle(text)) {
+                  await session.applyRemoteBundle(text);
+                } else {
+                  await session.handleRemoteDescription(text, typeCtrl.text.trim());
+                }
+              } catch (_) {}
               if (ctx.mounted) Navigator.pop(ctx);
             },
             child: Text(AppLocalizations.of(context).apply),
@@ -98,16 +116,44 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
+  bool _looksLikeBase64Bundle(String s) {
+    try {
+      final d = base64Decode(s);
+      return d.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> _send() async {
     final text = _input.text.trim();
     if (text.isEmpty) return;
     _input.clear();
     final session = context.read<SessionService>();
     try {
-      final msg = await session.sendText(conversationId: conversationId, text: text);
+      final msg =
+          await session.sendText(conversationId: conversationId, text: text);
       setState(() => _msgs = [..._msgs, msg]);
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).sendError(e.toString()))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(AppLocalizations.of(context).sendError(e.toString()))));
+    }
+  }
+
+  Future<void> _sendFile() async {
+    final res = await FilePicker.platform.pickFiles();
+    if (res == null || res.files.isEmpty) return;
+    final path = res.files.first.path;
+    if (path == null) return;
+    final file = File(path);
+    final session = context.read<SessionService>();
+    try {
+      final msg = await session.sendFile(
+          conversationId: conversationId, file: file);
+      setState(() => _msgs = [..._msgs, msg]);
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(AppLocalizations.of(context).sendError(e.toString()))));
     }
   }
 
@@ -167,7 +213,8 @@ class _ChatScreenState extends State<ChatScreen> {
         color = Colors.grey;
     }
     return Chip(
-      label: Text(label, style: const TextStyle(fontSize: 11, color: Colors.white)),
+      label: Text(label,
+          style: const TextStyle(fontSize: 11, color: Colors.white)),
       backgroundColor: color,
     );
   }
@@ -183,7 +230,25 @@ class _ChatScreenState extends State<ChatScreen> {
           color: isMe ? const Color(0xFF7C3AED) : const Color(0xFF1C1C2E),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Text(m.text ?? ''),
+        child: m.type == MessageType.file
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.insert_drive_file, color: Colors.white70),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      m.attachmentName ?? 'file',
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ),
+                  if (m.attachmentSize != null)
+                    Text(' (${m.attachmentSize} B)',
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 11)),
+                ],
+              )
+            : Text(m.text ?? ''),
       ),
     );
   }
@@ -197,9 +262,11 @@ class _ChatScreenState extends State<ChatScreen> {
             Expanded(
               child: TextField(
                 controller: _input,
-                decoration: InputDecoration(hintText: AppLocalizations.of(context).messageHint),
+                decoration: InputDecoration(
+                    hintText: AppLocalizations.of(context).messageHint),
               ),
             ),
+            IconButton(icon: const Icon(Icons.attach_file), onPressed: _sendFile),
             IconButton(icon: const Icon(Icons.send), onPressed: _send),
           ],
         ),

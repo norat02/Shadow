@@ -2,7 +2,6 @@ import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
 
-/// The translations for Chinese (`zh`).
 class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
@@ -107,7 +106,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wipeIdentity => '清除身份（wipe）';
 
   @override
-  String get settingsNote => '注意：信令服务器仅交换连接建立信息，不转发消息内容。默认不使用 TURN。';
+  String get settingsNote => '消息和文件通过加密的数据通道点对点发送。没有服务器转发内容。连接建立手动完成（或通过二维码），无需服务器。';
 
   @override
   String backupSaved(String path) {

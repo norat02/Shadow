@@ -27,6 +27,10 @@ class PeerConnectionManager {
   final List<RTCIceCandidate> _pendingCandidates = [];
   bool _remoteDescSet = false;
 
+  final List<Map<String, dynamic>> _localCandidates = [];
+  List<Map<String, dynamic>> get localCandidates =>
+      List.unmodifiable(_localCandidates);
+
   bool _usingRelay = false;
 
   PeerConnectionManager({
@@ -40,23 +44,28 @@ class PeerConnectionManager {
   Future<void> init() async {
     _pc = await createPeerConnection(config.toRtcConfig());
     _pc!.onIceCandidate = (RTCIceCandidate c) {
-      onIceCandidate({
+      final m = {
         'candidate': c.candidate,
         'sdpMid': c.sdpMid,
         'sdpMLineIndex': c.sdpMLineIndex,
-      });
+      };
+      _localCandidates.add(m);
+      onIceCandidate(m);
       final cand = c.candidate ?? '';
       if (cand.contains('relay')) _usingRelay = true;
     };
     _pc!.onConnectionState = (RTCPeerConnectionState state) {
       if (state == RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
-        onStateChange(_usingRelay ? P2PState.connectedRelay : P2PState.connectedDirect);
-      } else if (state == RTCPeerConnectionState.RTCPeerConnectionStateDisconnected ||
+        onStateChange(
+            _usingRelay ? P2PState.connectedRelay : P2PState.connectedDirect);
+      } else if (state ==
+              RTCPeerConnectionState.RTCPeerConnectionStateDisconnected ||
           state == RTCPeerConnectionState.RTCPeerConnectionStateClosed) {
         onStateChange(P2PState.disconnected);
       } else if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed) {
         onStateChange(P2PState.failed);
-      } else if (state == RTCPeerConnectionState.RTCPeerConnectionStateConnecting) {
+      } else if (state ==
+          RTCPeerConnectionState.RTCPeerConnectionStateConnecting) {
         onStateChange(P2PState.connecting);
       }
     };
@@ -77,7 +86,8 @@ class PeerConnectionManager {
     };
     channel.onDataChannelState = (RTCDataChannelState state) {
       if (state == RTCDataChannelState.RTCDataChannelOpen) {
-        onStateChange(_usingRelay ? P2PState.connectedRelay : P2PState.connectedDirect);
+        onStateChange(
+            _usingRelay ? P2PState.connectedRelay : P2PState.connectedDirect);
       }
     };
   }
@@ -149,6 +159,25 @@ class PeerConnectionManager {
       _dc != null && _dc!.state == RTCDataChannelState.RTCDataChannelOpen;
 
   bool get usingRelay => _usingRelay;
+
+  Future<void> waitForIceGatheringComplete(
+      {Duration timeout = const Duration(seconds: 8)}) async {
+    if (_pc == null) return;
+    if (_pc!.iceGatheringState ==
+        RTCIceGatheringState.RTCIceGatheringStateComplete) {
+      return;
+    }
+    final completer = Completer<void>();
+    _pc!.onIceGatheringState = (RTCIceGatheringState state) {
+      if (state == RTCIceGatheringState.RTCIceGatheringStateComplete &&
+          !completer.isCompleted) {
+        completer.complete();
+      }
+    };
+    try {
+      await completer.future.timeout(timeout);
+    } catch (_) {}
+  }
 
   Future<void> close() async {
     try {

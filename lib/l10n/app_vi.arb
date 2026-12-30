@@ -1,12 +1,16 @@
 {
   "appTitle": "ShadowChat Zero MAX",
+  "@appTitle": {"description": "Application title"},
+
   "createIdentityTitle": "Tạo danh tính mới. Khóa được lưu trong Android Keystore.",
   "displayNameLabel": "Tên hiển thị",
   "createIdentityButton": "Tạo danh tính",
+
   "chatListTitle": "ShadowChat",
   "noContacts": "Chưa có liên hệ. Quét QR để thêm.",
   "verified": "Đã xác minh",
   "unverified": "Chưa xác minh",
+
   "manualConnectTitle": "Kết nối P2P thủ công",
   "localSdpLabel": "Local SDP (gửi cho đối phương):",
   "remoteSdpLabel": "Remote SDP",
@@ -15,24 +19,31 @@
   "close": "Đóng",
   "apply": "Áp dụng",
   "sendError": "Gửi lỗi: {error}",
+  "@sendError": {"placeholders": {"error": {"type": "String"}}},
   "statusDirect": "P2P trực tiếp",
   "statusRelay": "Qua relay",
   "statusConnecting": "Đang kết nối",
   "statusFailed": "Lỗi",
   "statusDisconnected": "Chưa kết nối",
   "messageHint": "Tin nhắn...",
+
   "myQrTitle": "Mã QR của tôi",
   "showQrSubtitle": "Cho người khác quét để thêm liên hệ.",
+
   "scanQrTitle": "Quét QR",
   "invalidQr": "QR không hợp lệ",
   "addedContact": "Đã thêm {name}",
+  "@addedContact": {"placeholders": {"name": {"type": "String"}}},
   "qrUnsupported": "Quét QR không hỗ trợ trên nền tảng này.\nVui lòng dùng Android/iOS/macOS/Web.",
+
   "securitySettingsTitle": "Cài đặt bảo mật",
   "keyManagement": "Quản lý khóa mã hóa",
   "backupData": "Sao lưu dữ liệu đã mã hóa",
   "wipeIdentity": "Xóa danh tính (wipe)",
-  "settingsNote": "Lưu ý: signaling server chỉ trao đổi thông tin thiết lập kết nối, không chuyển tiếp nội dung tin nhắn. TURN không dùng mặc định.",
+  "settingsNote": "Tin nhắn và file được gửi trực tiếp peer-to-peer qua kênh dữ liệu mã hóa. Không có máy chủ nào chuyển tiếp nội dung. Thiết lập kết nối thực hiện thủ công (hoặc qua QR) không cần server.",
   "backupSaved": "Đã lưu: {path}",
+  "@backupSaved": {"placeholders": {"path": {"type": "String"}}},
+
   "keyManagementTitle": "Quản lý khóa",
   "conversationIdLabel": "ID cuộc trò chuyện",
   "rotateKey": "Xoay khóa",
@@ -40,6 +51,7 @@
   "rotated": "Đã xoay khóa",
   "revoked": "Đã thu hồi khóa",
   "keyInfo": "Mỗi cuộc trò chuyện có khóa AES-256 riêng. Xoay khóa tạo khóa mới (tăng generation). Thu hồi đánh dấu khóa cũ.",
+
   "androidKeystoreNote": "Tạo danh tính mới. Khóa được lưu trong Android Keystore.",
   "language": "Ngôn ngữ"
 }
