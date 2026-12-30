@@ -85,13 +85,20 @@ class ChatService {
   Future<Message> forwardMessage({
     required Message source,
     required String targetConversationId,
+    String? senderId,
     String? forwardedFrom,
   }) async {
+    final resolvedSender = senderId ?? source.senderId;
+    final resolvedRecipient = targetConversationId.startsWith('group_')
+        ? targetConversationId.substring('group_'.length)
+        : targetConversationId.startsWith('conv_')
+            ? targetConversationId.substring('conv_'.length)
+            : targetConversationId;
     final copy = Message(
       id: _uuid.v4(),
       conversationId: targetConversationId,
-      senderId: source.senderId,
-      recipientId: targetConversationId,
+      senderId: resolvedSender,
+      recipientId: resolvedRecipient,
       type: source.type,
       text: source.text,
       attachmentPath: source.attachmentPath,
