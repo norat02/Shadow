@@ -23,6 +23,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _blockScreenshots = context.read<ScreenshotGuard>().blockAll;
   }
 
+  Widget _section(String title) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+        child: Text(
+          title,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final themeMode = context.watch<ThemeController>().mode;
@@ -30,6 +41,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       appBar: AppBar(title: Text(AppLocalizations.of(context).securitySettingsTitle)),
       body: ListView(
         children: [
+          _section('Giao diện'),
           ListTile(
             leading: Icon(
               themeMode == ThemeMode.system
@@ -76,6 +88,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: const Text('Bot / API token'),
             onTap: () => Navigator.pushNamed(context, '/bots'),
           ),
+          _section('Bảo mật'),
           SwitchListTile(
             secondary: const Icon(Icons.no_photography),
             title: const Text('Chặn chụp màn hình'),
@@ -91,6 +104,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: Text(AppLocalizations.of(context).keyManagement),
             onTap: () => Navigator.pushNamed(context, '/keys'),
           ),
+          _section('Dữ liệu'),
           ListTile(
             leading: const Icon(Icons.backup),
             title: Text(AppLocalizations.of(context).backupData),
@@ -113,6 +127,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               if (context.mounted) Navigator.pushReplacementNamed(context, '/login');
             },
           ),
+          _section('Khác'),
           ListTile(
             leading: const Icon(Icons.language),
             title: Text(AppLocalizations.of(context).language),
