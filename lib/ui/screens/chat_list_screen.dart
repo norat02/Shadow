@@ -205,7 +205,7 @@ class _ChatRow extends StatelessWidget {
 
   final String title;
   final String subtitle;
-  final String color;
+  final Color color;
   final VoidCallback onTap;
   final IconData? icon;
   final String? initials;

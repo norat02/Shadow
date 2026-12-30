@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../services/backup_service.dart';
 import '../../services/identity_service.dart';
 import '../../services/locale_controller.dart';
+import '../../services/auto_lock_service.dart';
 import '../../services/screenshot_guard.dart';
 import '../../models/identity.dart';
 import '../../services/theme_controller.dart';
@@ -26,6 +27,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
     context.read<IdentityService>().load().then((v) {
       if (mounted) setState(() => _identity = v);
     });
+  }
+
+  Future<String?> _askPin(BuildContext ctx, {required bool confirm}) async {
+    final c1 = TextEditingController();
+    final c2 = TextEditingController();
+    return showDialog<String>(
+      context: ctx,
+      builder: (dctx) {
+        String? error;
+        return StatefulBuilder(
+          builder: (dctx, setSt) => AlertDialog(
+            title: Text(confirm ? 'Đặt PIN' : 'Nhập PIN'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: c1,
+                  obscureText: true,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(labelText: 'PIN', errorText: error),
+                ),
+                if (confirm)
+                  TextField(
+                    controller: c2,
+                    obscureText: true,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Nhập lại PIN'),
+                  ),
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dctx), child: const Text('Hủy')),
+              TextButton(
+                onPressed: () {
+                  if (!AutoLockService.isValidPin(c1.text)) {
+                    setSt(() => error = 'PIN phải 4-6 chữ số');
+                    return;
+                  }
+                  if (confirm && c1.text != c2.text) {
+                    setSt(() => error = 'PIN không khớp');
+                    return;
+                  }
+                  Navigator.pop(dctx, c1.text);
+                },
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Widget _section(String title) => Padding(
@@ -107,6 +159,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onChanged: (v) async {
               setState(() => _blockScreenshots = v);
               await context.read<ScreenshotGuard>().setBlockAll(v);
+            },
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.lock_clock),
+            title: const Text('Tự khóa ứng dụng'),
+            subtitle: const Text('Khóa sau 60 giây không hoạt động'),
+            value: context.watch<AutoLockService>().enabled,
+            onChanged: (v) async {
+              final svc = context.read<AutoLockService>();
+              if (v) {
+                final pin = await _askPin(context, confirm: true);
+                if (pin != null) await svc.enable(pin);
+              } else {
+                final pin = await _askPin(context, confirm: false);
+                if (pin != null) await svc.disable(pin);
+              }
             },
           ),
           ListTile(
