@@ -35,12 +35,6 @@ jobs:
       - name: Install Android NDK
         run: |
           echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;26.1.10909125" || true
-      - name: Restore Android project if missing
-        run: |
-          if [ ! -d android/app/src/main/res ]; then
-            flutter create --platforms=android --project-name shadowchat_zero_max .
-          fi
-          git checkout -- android/app/src/main/AndroidManifest.xml android/app/src/main/kotlin/com/example/shadowchat_zero_max/MainActivity.kt
       - run: flutter pub get
       - run: bash scripts/patch_plugins.sh
       - name: Build Rust for Android
@@ -118,12 +112,6 @@ jobs:
           channel: stable
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
-      - name: Restore macOS project if missing
-        run: |
-          if [ ! -f macos/Runner.xcodeproj/project.pbxproj ]; then
-            flutter create --platforms=macos --project-name shadowchat_zero_max .
-          fi
-          git checkout -- macos/Runner/Info.plist macos/Runner/DebugProfile.entitlements macos/Runner/Release.entitlements
       - run: flutter pub get
       - name: Build Rust for macOS
         run: |
@@ -152,13 +140,9 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios
-      - name: Restore iOS project if missing
+      - name: Set iOS deployment target
         run: |
-          if [ ! -f ios/Runner.xcodeproj/project.pbxproj ]; then
-            flutter create --platforms=ios --project-name shadowchat_zero_max .
-          fi
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 12.0/IPHONEOS_DEPLOYMENT_TARGET = 13.0/g' ios/Runner.xcodeproj/project.pbxproj
-          git checkout -- ios/Runner/Info.plist
       - run: flutter pub get
       - name: Build Rust for iOS
         run: |
