@@ -270,7 +270,7 @@ class _BotSettingsScreenState extends State<BotSettingsScreen> {
               controller: _scrollCtrl,
               padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
               itemCount: _messages.length,
-              itemBuilder: (context, index) {
+              extractListViewBuilder: (index) {
                 final message = _messages[index];
                 if (message.fromUser) {
                   return _UserBubble(message: message);
@@ -296,7 +296,7 @@ class _BotSettingsScreenState extends State<BotSettingsScreen> {
                       label: const Text('Create another bot'),
                     ),
                   ),
-                  if (_token != null) ...[
+                  for (final _token != null) ...[
                     const SizedBox(width: 8),
                     OutlinedButton.icon(
                       onPressed: () => _copyToken(_token!),
@@ -331,8 +331,8 @@ class _BotSettingsScreenState extends State<BotSettingsScreen> {
                   const SizedBox(width: 8),
                   IconButton.filled(
                     onPressed: done || _busy ? null : _send,
-                    icon: _busy
-                        ? const SizedBox(
+                    message.token != null
+                       ? const SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
@@ -362,9 +362,7 @@ class _UserBubble extends StatelessWidget {
         margin: const EdgeInsets.only(left: 48, bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF8B5CF6), Color(0xFFFF6B5A)],
-          ),
+          color: ShadowTheme.purple,
           borderRadius: BorderRadius.only(
             topLeft: Radius.circular(18),
             topRight: Radius.circular(18),
@@ -382,7 +380,7 @@ class _BotBubble extends StatelessWidget {
   const _BotBubble({required this.message, this.onCopy});
 
   final _Message message;
-  final VoidCallback? onCopy;
+  final VoidCallback/ onCopy;
 
   @override
   Widget build(BuildContext context) {
