@@ -81,8 +81,69 @@ flutter create .
 flutter pub get
 ```
 
-Lá»‡nh nÃ y cÆ«šœÈñj[™ÈÚ8n¨È8néHxnæXÈ\ÜÙ]0è[šğì›ˆxn¯İH
-\XÛÛœÊKˆZ[[^ÕÚ[™İÜËÛXXÓÔÂ˜øn©ÛˆÛÛÚZ[ˆ1¬1¨[™È8nê[™È
-ÛXZÙKš\İX[İY[ËÛÙJH°ê›ˆpè^HønéØH¸n¨[‹‚‚˜˜\Ú™›]\ˆZ[\ÈK\™[X\ÙHK]\™Ù]\]›Ü›H[™›ÚYX\›M˜‚’øn¯İ]xn¨ÎˆZ[Ø\Ûİ]]ËÙ›]\‹X\ËØ\\™[X\ÙK˜\Ø‚“xnæ]¸n¨ÛˆZ[›Û™ÈpíH±¬8nç[™È°èNˆ\\™[X\ÙK˜\Ø
-T“M
-HZ[0èšğí™Ë‚‚ˆÈÈKˆğèHTÈ0ê›ˆĞÓÈB‚ŒKˆ¸n«]ğèH1$xn­İ8nê[™È8né[™ÈÚ0í™È°íH™İxnäÛˆønäXÈˆÚÈ°ëš]xn¨Ûˆ0ïHš[HønéØH¸n¨[‹‚Œ‹ˆÛÜH\\™[X\ÙK˜\Ø°èÈ1$ZxnáÛˆøn¨ZK‚ŒËˆÚ8n¨[H°èÈTÈ°èğèH1$xn­İ‚ˆØxn«\]Y[šØ[Y\˜H°èZXÜ›ÜÛ™HÚH1$q¬8nèØÈ8nãZK‚‚ˆÈÈ‹ˆÚxnàÛH˜Høn¯İ¸näZHˆÚ]XHZH1$ZxnáÛˆ8n¨ZHÚ0èXÈxn¨[™Â‚ŒKˆ1$ZxnáÛˆøn¨ZHHŒ;"¹ò>ªÒŞªærv’Ôf’óDr¶Œ:2æ†Rà£"âG,:¦âI¸vâF†şª’¢Ş¹òº–ærNºVærÓâNªòFæ‚L:Öæ‚ÓâŞ¹ò$Ü:2">ºvL;F’"…"6†÷r’à£2âG,:¦âI¸vâF†şª’#¢Ş¹òº–ærNºVærÓâNªòFæ‚L:Öæ‚Óâ%\:—B""l:\:—BÜ:2>ºvâÆœ:¦âÎª2Ikº62FŒ:¦Ó²¶Œ;6¹–’F†şª’Ikº627W’&Vƒ#SS’à£BâŞ¹ò6†BG,:¦â#²vV%%D2öffW"Ikº62NªòâG&òI¹V’4Eô”4S ¢ÒÎ»6¸Öâ‡Fºr<;Fær“¢6÷’öffW"öç7vW"V"†ş«v2lH6â.ª6âvºö<:2F†«÷B.¸²à¢ÒÎ»6¸Öâ"‡6–væÆ–ær“¢I«wBU$Â6–væÆ–ær6W'fW"G&öær<:’I«wBº–ærNºVærl:L;–æröÆÆ–ærŒ;&ærà£Râ6¹Ò6†—G.ªærFŒ:’†¸6âF¸²%%G.»2F«÷"†F—&V7B’†ş«v2%V&VÆ’"à£bâ~ºÖ’F–âæªöâlH6â.ª6ã²¶¸6ÒG&G.ªærFŒ:’~ºÖ’à£râ¶¸6ÒG&6«òI¹’Ü:’&’ò6‡W¸6âŞªærI¸2Œ:2Ö–æ‚¾«÷Bî¹’Îª’à ¤ÌkR;Ó¢%G.»2F«÷6¸’Ikº62Œ:2æªÖâ6R¶†’%D5VW$6öææV7F–öå7FFT6öææV7FVFl8FF6†ææVÂŞ¹òâ&VÆ’Ikº62,:ò<:ò¶†’6æF–FFR”4R¶¸7R&VÆ–Ikº62L;–ærâEU$â¶Œ;Fær.ª×BŞ«v2I¸¶æ‚à ¢22râL:Öæ‚ìH6ær.ª6òŞª×@ ¢ÒS$TRn¹¶’U2Ó#SbÔt4Ò6†òNº¶ær¹–’F†şª’à¢ÒF¸öF‡^ªÖâ¶Œ;6ƒ#SS’Â6ºò¼;ÒFæ‚L:Öæ‚VC#SS’à¢ÒÌkR¶Œ;6.«æræG&ö–B¶W—7F÷&R†fÇWGFW%÷6V7W&U÷7F÷&vR’à¢ÒÎ¸¶6‚>ºÒ5Æ—FRÜ:2Œ;6…5Ä6—†W"’à¢Ò6¹ærŒ:BÎª’V.¹’I«öÒIjâI¸wRF†Vò¹–’F†şª’à¢Ò6ºò¼;ÒF–âæªöâG,:¦â†6öçfW'6F–öä–BÇÂ6÷VçFW"ÇÂ6—†W'FW‡B’à¢Ò¶Œ;Færv†’î¹–’GVærF–âæªöâl:òÆörà¢Òî¹–’GVærFŒ;Fær,:ò.¸²ª–â†¶Œ;Fær–×ÆVÖVçBW6‚æ÷F–f–6F–öã²6¸’Æö6Â’à ¢22‚âv¹¶’ªâòL:Öæ‚ìH6ær6Œk†ü:âF†¸và ¢ÒF–âæªöâF†şª“¢6Œk–×ÆVÖVçBT’l:v†’:&ÒŒI:2.¸ò|;6’VF–òFò¶Œ;FærLkjærFŒ:Ö6‚'V–ÆB’âÖöFVÂ¹rG.º2ÖW76vUG—Rçfö–6V6†òLkjærÆ’à¢Ò~ºÖ’f–ÆS¢–×ÆVÖVçBVvV%%D2FF6†ææVÂ…%ÂÜ:2Œ;6U2Ó#SbÔt4ÒÂ6†–æ¸ò’â~ºÖ’ª6æ‚÷f–FVònª¶â6¸’¹òŞº–2ÖöFVÂà¢Ò6«òI¹’~ªvâ…v’Ôf’F—&V7Bô&ÇVWFö÷F‚“¢6Œk–×ÆVÖVçBà¢ÒN»¶Œ;6¢6Œk–×ÆVÖVçBà¢ÒŒ:B†¸vâ&VÆ’L;–ær¶¸6ÒG&6‡^¹v’6æF–FFR”4S²Œ:&âÆşª’Ik¹ÖærI’Şªæ‚Œjâ<;2F¸2>ªvâFŒ:¦Ò¶¸6ÒG&à¢Ò7W’&¶Œ;6&6·WL;–ær†6‚77‡&6RIjâvª6âÂ¶Œ;Færª6’$´Dc"ô&vöã"à¢Ò6–væÆ–ær6W'fW"Ì:L;—’6¸Öâl:ª6’Fòæ|k¹Ö’L;–ær†÷7Bà ¢22’âI:æ‚vœ:.ª6òŞª×@ ¢ÒÜ;BŒ:Ææ‚IRN¸Ö¢6W'fW"†î«÷RL;–ær’6¸’FªW’ÖWFFF6–væÆ–ærÂ¶Œ;Fær&òv¹ÒFªW’Æ–çFW‡BF–âæªöâ†’¶Œ;6à¢Ò¶Œ;6¶Œ;Fær.¹Ö’¶¸ö’F†«÷B.¸³²¶Œ;6&œ:¦ærÌkRG&öær7F÷&vRÜ:2Œ;6&6¶VB.¹ö’æG&ö–B¶W—7F÷&Rà¢Ò6¹ærŒ:BÎª’Nº²6¹’.¹’I«öÒG,;–æröÎ¹¶âÖŒjâÖ†ş«v2Ö.«ærà¢ÒŒ:2Ö–æ‚Fæ‚L:Öæ‚V6ºò¼;ÒVC#SS’¶†’Æœ:¦âÎª2IªwRFœ:¦â‡Œ:2Ö–æ‚"Fºr<;Fær’à¢Òv¹¶’ªã¢6Œk<;2VF—B6Œ:Öæ‚Fº–3²–×ÆVÖVçB7'—FòL;–ær<:2&–Ö—F—fRI:2&«÷BV|;6’7'—Föw&‡–²¶ª2ìH6ær6¹ær6–FRÖ6†ææVÂºRF‡^¹–2î¸âNª6ærà ¢22â¶¸6ÒG&'V–Æ@ ¢ÒfÇWGFW"æÇ—¦V¢6¸’<;&âÆ–çBŞº–2–æfòà¢ÒfÇWGFW"'V–ÆB²Ò×&VÆV6RÒ×F&vWB×ÆFf÷&ÒæG&ö–BÖ&ÓcF¢DŒ8ä‚<9Där†×&VÆV6Ræ²’à¢Ò¶¸6ÒG&'VçF–ÖR%vºö†’I¸vâF†şª’Fª×B4ŒjôIkº62F»2†¸vâG&öærÜ;F’G,k¹Öærì:“²ª6’Fòæ|k¹Ö’L;–ærF»2†¸vâF†VòŞºV2bà
+Lá»‡nh nÃ y cÅ©ng khÃ´i phá»¥c cÃ¡c asset áº£nh cÃ²n thiáº¿u (app icons). Build Linux/Windows/macOS
+cáº§n toolchain tÆ°Æ¡ng á»©ng (cmake, Visual Studio, Xcode) trÃªn mÃ¡y cá»§a báº¡n.
+
+```bash
+flutter build apk --release --target-platform android-arm64
+```
+
+Káº¿t quáº£: `build/app/outputs/flutter-apk/app-release.apk`
+
+Má»™t báº£n build trong mÃ´i trÆ°á»ng nÃ y: `app-release.apk` (ARM64) build thÃ nh cÃ´ng.
+
+## 5. CÃ i APK lÃªn POCO F5
+
+1. Báº­t "CÃ i Ä‘áº·t á»©ng dá»¥ng khÃ´ng rÃµ nguá»“n gá»‘c" cho trÃ¬nh quáº£n lÃ½ file cá»§a báº¡n.
+2. Copy `app-release.apk` vÃ o Ä‘iá»‡n thoáº¡i.
+3. Cháº¡m vÃ o APK vÃ  cÃ i Ä‘áº·t.
+4. Cáº¥p quyá»n Camera vÃ  Microphone khi Ä‘Æ°á»£c há»i.
+
+## 6. Kiá»ƒm tra káº¿t ná»‘i P2P giá»¯a hai Ä‘iá»‡n thoáº¡i khÃ¡c máº¡ng
+
+1. Äiá»‡n thoáº¡i A vÃ  B á»Ÿ cÃ¡c máº¡ng Wi-Fi/4G khÃ¡c nhau.
+2. TrÃªn Ä‘iá»‡n thoáº¡i A: má»Ÿ á»©ng dá»¥ng -> táº¡o danh tÃ­nh -> má»Ÿ "MÃ£ QR cá»§a tÃ´i" (QR show).
+3. TrÃªn Ä‘iá»‡n thoáº¡i B: má»Ÿ á»©ng dá»¥ng -> táº¡o danh tÃ­nh -> "QuÃ©t QR" vÃ  quÃ©t mÃ£ cá»§a A. LiÃªn láº¡c Ä‘Æ°á»£c thÃªm; khÃ³a há»™i thoáº¡i Ä‘Æ°á»£c suy ra qua X25519.
+4. Má»Ÿ chat trÃªn B; WebRTC offer Ä‘Æ°á»£c táº¡o. Trao Ä‘á»•i SDP/ICE:
+   - Lá»±a chá»n A (thá»§ cÃ´ng): copy offer/answer qua QR hoáº·c vÄƒn báº£n giá»¯a cÃ¡c thiáº¿t bá»‹.
+   - Lá»±a chá»n B (signaling): Ä‘áº·t URL signaling server trong cÃ i Ä‘áº·t á»©ng dá»¥ng vÃ  dÃ¹ng polling phÃ²ng.
+5. Chá» chip tráº¡ng thÃ¡i hiá»ƒn thá»‹ "P2P trá»±c tiáº¿p" (direct) hoáº·c "Qua relay".
+6. Gá»­i tin nháº¯n vÄƒn báº£n; kiá»ƒm tra tráº¡ng thÃ¡i gá»­i.
+7. Kiá»ƒm tra cháº¿ Ä‘á»™ mÃ¡y bay / chuyá»ƒn máº¡ng Ä‘á»ƒ xÃ¡c minh káº¿t ná»‘i láº¡i.
+
+LÆ°u Ã½: P2P trá»±c tiáº¿p chá»‰ Ä‘Æ°á»£c xÃ¡c nháº­n sau khi `RTCPeerConnectionStateConnected` VÃ€ data channel má»Ÿ. Relay Ä‘Æ°á»£c bÃ¡o cÃ¡o khi candidate ICE kiá»ƒu `relay` Ä‘Æ°á»£c dÃ¹ng. TURN khÃ´ng báº­t máº·c Ä‘á»‹nh.
+
+## 7. TÃ­nh nÄƒng báº£o máº­t
+
+- E2EE vá»›i AES-256-GCM cho tá»«ng há»™i thoáº¡i.
+- Thá»a thuáº­n khÃ³a X25519, chá»¯ kÃ½ danh tÃ­nh Ed25519.
+- LÆ°u khÃ³a báº±ng Android Keystore (flutter_secure_storage).
+- Lá»‹ch sá»­ SQLite mÃ£ hÃ³a (SQLCipher).
+- Chá»‘ng phÃ¡t láº¡i qua bá»™ Ä‘áº¿m Ä‘Æ¡n Ä‘iá»‡u theo há»™i thoáº¡i.
+- Chá»¯ kÃ½ tin nháº¯n trÃªn (conversationId || counter || ciphertext).
+- KhÃ´ng ghi ná»™i dung tin nháº¯n vÃ o log.
+- Ná»™i dung thÃ´ng bÃ¡o bá»‹ áº©n (khÃ´ng implement push notification; chá»‰ local).
+
+## 8. Giá»›i háº¡n / tÃ­nh nÄƒng chÆ°a hoÃ n thiá»‡n
+
+- Tin nháº¯n thoáº¡i: chÆ°a implement UI vÃ  ghi Ã¢m (Ä‘Ã£ bá» gÃ³i audio do khÃ´ng tÆ°Æ¡ng thÃ­ch build). Model há»— trá»£ `MessageType.voice` cho tÆ°Æ¡ng lai.
+- Gá»­i file: implement qua WebRTC data channel (P2P, mÃ£ hÃ³a AES-256-GCM, chia nhá»). Gá»­i áº£nh/video váº«n chá»‰ á»Ÿ má»©c model.
+- Cháº¿ Ä‘á»™ gáº§n (Wi-Fi Direct/Bluetooth): chÆ°a implement.
+- Tá»± khÃ³a: chÆ°a implement.
+- PhÃ¡t hiá»‡n relay dÃ¹ng kiá»ƒm tra chuá»—i candidate ICE; phÃ¢n loáº¡i Ä‘Æ°á»ng Ä‘i máº¡nh hÆ¡n cÃ³ thá»ƒ cáº§n thÃªm kiá»ƒm tra.
+- Suy ra khÃ³a backup dÃ¹ng hash passphrase Ä‘Æ¡n giáº£n, khÃ´ng pháº£i PBKDF2/Argon2.
+- Signaling server lÃ  tÃ¹y chá»n vÃ  pháº£i do ngÆ°á»i dÃ¹ng host.
+
+## 9. ÄÃ¡nh giÃ¡ báº£o máº­t
+
+- MÃ´ hÃ¬nh Ä‘e dá»a: server (náº¿u dÃ¹ng) chá»‰ tháº¥y metadata signaling, khÃ´ng bao giá» tháº¥y plaintext tin nháº¯n hay khÃ³a.
+- KhÃ³a khÃ´ng rá»i khá»i thiáº¿t bá»‹; khÃ³a riÃªng lÆ°u trong storage mÃ£ hÃ³a backed bá»Ÿi Android Keystore.
+- Chá»‘ng phÃ¡t láº¡i tá»« chá»‘i bá»™ Ä‘áº¿m trÃ¹ng/lá»›n-hÆ¡n-hoáº·c-báº±ng.
+- XÃ¡c minh danh tÃ­nh qua chá»¯ kÃ½ Ed25519 khi liÃªn láº¡c Ä‘áº§u tiÃªn (xÃ¡c minh QR thá»§ cÃ´ng).
+- Giá»›i háº¡n: chÆ°a cÃ³ audit chÃ­nh thá»©c; implement crypto dÃ¹ng cÃ¡c primitive Ä‘Ã£ biáº¿t qua gÃ³i `cryptography`; kháº£ nÄƒng chá»‘ng side-channel phá»¥ thuá»™c ná»n táº£ng.
+
+## 10. Kiá»ƒm tra build
+
+- `flutter analyze`: chá»‰ cÃ²n lint má»©c info.
+- `flutter build apk --release --target-platform android-arm64`: THÃ€NH CÃ”NG (app-release.apk).
+- Kiá»ƒm tra runtime P2P giá»¯a hai Ä‘iá»‡n thoáº¡i tháº­t CHÆ¯A Ä‘Æ°á»£c thá»±c hiá»‡n trong mÃ´i trÆ°á»ng nÃ y; pháº£i do ngÆ°á»i dÃ¹ng thá»±c hiá»‡n theo má»¥c 6.
