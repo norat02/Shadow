@@ -116,7 +116,20 @@ jobs:
       - name: Build Rust for iOS
         run: |
           cd rust
-          cargo build --release --target aarch64-apple-ios
+          cargo build --release --lib --target aarch64-apple-ios
+      - name: Verify Rust wire symbols
+        run: |
+          set -euo pipefail
+          DYLIB=rust/target/aarch64-apple-ios/release/libshadowchat_rust.dylib
+          test -f "$DYLIB"
+          nm -gU "$DYLIB" > /tmp/rust_symbols.txt
+          for sym in frb_get_rust_content_hash frb_dart_fn_deliver_output frb_pde_ffi_dispatcher_primary frb_pde_ffi_dispatcher_sync frb_init_frb_dart_api_dl frb_rust_vec_u8_new frb_rust_vec_u8_free; do
+            if ! grep -q "$sym" /tmp/rust_symbols.txt; then
+              echo "Missing Rust wire symbol: $sym"
+              exit 1
+            fi
+          done
+          echo "All Rust wire symbols found in $DYLIB"
       - run: flutter build ios --release --no-codesign
       - name: Bundle Rust framework into Runner.app
         run: |
