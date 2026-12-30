@@ -1,7 +1,7 @@
 class Conversation {
   final String id;
   final String? contactId; // null for group conversations
-  final String? groupId; // set for roup conversationsgroup conversations
+  final String? groupId; // set for group conversations
   final bool isGroup;
   final DateTime? lastMessageAt;
   final int unreadCount;
