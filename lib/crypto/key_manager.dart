@@ -153,7 +153,7 @@ class KeyManager {
 
   Future<bool> verify({
     required String publicKeyB64,
-    required String message,
+    required Uint8List message,
     required String signatureB64,
   }) =>
       crypto.ed25519Verify(
