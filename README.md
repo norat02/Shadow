@@ -50,17 +50,44 @@ shadowchat_zero_max/
 - Quét QR dùng mobile_scanner (Android/iOS/macOS/Web). Trên Linux/Windows, màn hình quét QR hiển thị thông báo.
 - Trên Linux/Windows, lịch sử DB dùng SQLite thường (không SQLCipher) trong phiên bản này.
 
-## 3c. Tải binary dựng sẵn
+## 3c. Tải app cho từng nền tảng
 
-Binary dựng sẵn được công bố tại GitHub Releases:
-https://github.com/norat02/Shadow/releases
+Workflow `.github/workflows/build.yml` tạo artifact cho Android, Windows, macOS, Linux. Kích hoạt thủ công: tab Actions -> "Build and Release" -> Run workflow.
 
-- Android: `app-release.apk` (ARM64)
-- Windows: `shadowchat_zero_max.exe` (zip)
-- macOS: `shadowchat_zero_max.app` (zip)
+Bản phát hành: https://github.com/norat02/Shadow/releases
 
-Build được tạo bởi GitHub Actions (`.github/workflows/build.yml`).
-Bạn cũng có thể kích hoạt build thủ công từ tab Actions.
+Lưu ý: bản release hiện có thể chưa có file đính kèm. Khi đó dùng artifact trong tab Actions hoặc tự build từ mã nguồn.
+
+### Android (điện thoại/tablet)
+
+- Tải artifact `shadowchat-android-apk` trong tab Actions (file `app-release.apk`, ARM64), hoặc file APK trong Releases.
+- Hoặc build: `flutter build apk --release --target-platform android-arm64`.
+- Cài đặt: copy APK vào máy -> mở file -> cho phép "Cài đặt ứng dụng không rõ nguồn gốc" -> Install.
+
+### iPhone / iPad (iOS)
+
+- Chưa có trong CI. Cần Mac + Xcode.
+- `flutter pub get`, `cd ios && pod install`, `flutter build ios --release`.
+- Mở `ios/Runner.xcworkspace` bằng Xcode, chọn Team ký (Apple ID/Developer), chọn thiết bị iPhone/iPad rồi Run.
+- Cài lên iPhone/iPad thật cần tài khoản Apple Developer (hoặc dùng TestFlight để chia sẻ).
+
+### MacBook (macOS)
+
+- Tải artifact `shadowchat-macos` trong tab Actions, hoặc file trong Releases.
+- Hoặc build trên Mac: `flutter build macos --release`.
+- Mở file `.app`. Nếu macOS chặn: chuột phải -> Open. Có thể cần cấp quyền Camera/Micro.
+
+### Windows
+
+- Tải artifact `shadowchat-windows` trong tab Actions (thư mục `Release` chứa file `.exe`), hoặc file trong Releases.
+- Hoặc build trên Windows: `flutter build windows --release`.
+- Chạy file `shadowchat_zero_max.exe`.
+
+### Linux
+
+- Tải artifact `shadowchat-linux` trong tab Actions (thư mục `bundle`), hoặc file trong Releases.
+- Hoặc build trên Linux: cài `clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev`, rồi `flutter build linux --release`.
+- Chạy file trong `bundle/` (cần GTK 3).
 
 ## 3d. Tải từ git
 
