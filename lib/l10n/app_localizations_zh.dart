@@ -226,4 +226,28 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get noArchivedChats => '没有已归档的聊天';
+
+  @override
+  String get editMessage => '编辑消息';
+
+  @override
+  String get edited => '已编辑';
+
+  @override
+  String get editHint => '输入新内容';
+
+  @override
+  String get save => '保存';
+
+  @override
+  String get react => '回应';
+
+  @override
+  String get pinMessage => '置顶消息';
+
+  @override
+  String get unpinMessage => '取消置顶消息';
+
+  @override
+  String get pinnedMessage => '已置顶消息';
 }

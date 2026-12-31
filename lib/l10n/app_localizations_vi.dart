@@ -226,4 +226,28 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get noArchivedChats => 'Không có cuộc trò chuyện lưu trữ';
+
+  @override
+  String get editMessage => 'Sửa tin nhắn';
+
+  @override
+  String get edited => 'đã sửa';
+
+  @override
+  String get editHint => 'Nhập nội dung mới';
+
+  @override
+  String get save => 'Lưu';
+
+  @override
+  String get react => 'Biểu cảm';
+
+  @override
+  String get pinMessage => 'Ghim tin nhắn';
+
+  @override
+  String get unpinMessage => 'Bỏ ghim tin nhắn';
+
+  @override
+  String get pinnedMessage => 'Tin nhắn đã ghim';
 }

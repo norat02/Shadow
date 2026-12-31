@@ -226,4 +226,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noArchivedChats => 'No archived chats';
+
+  @override
+  String get editMessage => 'Edit message';
+
+  @override
+  String get edited => 'edited';
+
+  @override
+  String get editHint => 'Enter new text';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get react => 'React';
+
+  @override
+  String get pinMessage => 'Pin message';
+
+  @override
+  String get unpinMessage => 'Unpin message';
+
+  @override
+  String get pinnedMessage => 'Pinned message';
 }
