@@ -113,6 +113,54 @@ class ChatService {
     return copy;
   }
 
+  /// Resets the unread badge when a conversation is opened.
+  Future<void> markRead(String conversationId) async {
+    final d = await db.db;
+    await d.update('conversations', {'unread_count': 0},
+        where: 'id = ?', whereArgs: [conversationId]);
+  }
+
+  /// Latest message for every conversation, keyed by conversation id.
+  Future<Map<String, Message>> latestMessages() async {
+    final d = await db.db;
+    final rows = await d.rawQuery('''
+      SELECT m.* FROM messages m
+      INNER JOIN (
+        SELECT conversation_id, MAX(created_at) AS max_at
+        FROM messages GROUP BY conversation_id
+      ) l ON m.conversation_id = l.conversation_id
+        AND m.created_at = l.max_at
+      ORDER BY m.created_at DESC
+    ''');
+    final result = <String, Message>{};
+    for (final r in rows) {
+      final m = Message.fromMap(r);
+      result.putIfAbsent(m.conversationId, () => m);
+    }
+    return result;
+  }
+
+  /// Searches message text and attachment names across all conversations.
+  Future<List<Message>> searchMessages(String query, {int limit = 50}) async {
+    final q = query.trim();
+    if (q.isEmpty) return [];
+    final d = await db.db;
+    final like = '%${_escapeLike(q)}%';
+    final rows = await d.query(
+      'messages',
+      where: "(text LIKE ? ESCAPE '\\' OR attachment_name LIKE ? ESCAPE '\\')",
+      whereArgs: [like, like],
+      orderBy: 'created_at DESC',
+      limit: limit,
+    );
+    return rows.map(Message.fromMap).toList();
+  }
+
+  static String _escapeLike(String s) => s
+      .replaceAll('\\', '\\\\')
+      .replaceAll('%', '\\%')
+      .replaceAll('_', '\\_');
+
   Future<void> updateStatus(String messageId, MessageStatus status) async {
     final d = await db.db;
     await d.update('messages', {'status': status.name},

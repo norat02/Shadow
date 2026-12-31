@@ -43,6 +43,8 @@ class MessageBubble extends StatelessWidget {
     this.replyTo,
     this.showStatus = true,
     this.onLongPress,
+    this.groupedTop = false,
+    this.groupedBottom = false,
   });
 
   final Message message;
@@ -50,27 +52,31 @@ class MessageBubble extends StatelessWidget {
   final Message? replyTo;
   final bool showStatus;
   final VoidCallback? onLongPress;
+  final bool groupedTop;
+  final bool groupedBottom;
 
   @override
   Widget build(BuildContext context) {
     final textColor = ShadowTheme.bubbleTextOf(context);
     final timeColor = ShadowTheme.bubbleTimeOf(context);
     final radius = BorderRadius.only(
-      topLeft: const Radius.circular(16),
-      topRight: const Radius.circular(16),
-      bottomLeft: Radius.circular(isMe ? 16 : 4),
-      bottomRight: Radius.circular(isMe ? 4 : 16),
+      topLeft: Radius.circular(isMe ? 16 : (groupedTop ? 4 : 16)),
+      topRight: Radius.circular(isMe ? (groupedTop ? 4 : 16) : 16),
+      bottomLeft: Radius.circular(isMe ? 16 : (groupedBottom ? 16 : 4)),
+      bottomRight: Radius.circular(isMe ? (groupedBottom ? 16 : 4) : 16),
     );
+    final screenW = MediaQuery.of(context).size.width * 0.82;
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.82,
+          maxWidth: screenW > 520 ? 520 : screenW,
         ),
         child: GestureDetector(
           onLongPress: onLongPress,
           child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+            margin: EdgeInsets.symmetric(
+                horizontal: 10, vertical: groupedTop ? 1 : 3),
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
             decoration: BoxDecoration(
               color: isMe
