@@ -19,9 +19,15 @@ import '../../theme.dart';
 import '../../webrtc/peer_connection_manager.dart';
 import '../widgets/forward_target.dart';
 import '../widgets/message_bubble.dart';
+import '../widgets/message_list.dart';
 
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({super.key});
+  const ChatScreen({super.key, this.contact, this.conversationId});
+
+  /// Optional values used when the chat is embedded in the wide layout.
+  final Contact? contact;
+  final String? conversationId;
+
   @override
   State<ChatScreen> createState() => _ChatScreenState();
 }
@@ -30,8 +36,13 @@ class _ChatScreenState extends State<ChatScreen> {
   late Contact contact;
   late String conversationId;
   final _input = TextEditingController();
-  final _scroll = ScrollController();
   List<Message> _msgs = [];
+  bool _showEmoji = false;
+  static const _emojis = [
+    '😀', '😂', '😍', '🥰', '😎', '🤔', '😢', '😡',
+    '👍', '👎', '👏', '🙏', '❤️', '🔥', '🎉', '✅',
+    '👌', '😘', '🤝', '💪', '🥳', '😴', '🤯', '😱',
+  ];
   P2PState _state = P2PState.idle;
   bool _ready = false;
   Message? _replyTo;
@@ -49,12 +60,18 @@ class _ChatScreenState extends State<ChatScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_ready) return;
-    final args =
-        ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
-    contact = args['contact'] as Contact;
-    conversationId = args['conversationId'] as String;
+    if (widget.contact != null && widget.conversationId != null) {
+      contact = widget.contact!;
+      conversationId = widget.conversationId!;
+    } else {
+      final args =
+          ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+      contact = args['contact'] as Contact;
+      conversationId = args['conversationId'] as String;
+    }
     _chat = context.read<ChatService>();
     _guard = context.read<ScreenshotGuard>();
+    _input.addListener(_onInputChanged);
     _ready = true;
     _load();
     _startSession();
@@ -71,15 +88,20 @@ class _ChatScreenState extends State<ChatScreen> {
     _deletionSub?.cancel();
     _settingSub?.cancel();
     if (_locked) _guard?.popLock();
+    _input.removeListener(_onInputChanged);
     _input.dispose();
-    _scroll.dispose();
     super.dispose();
+  }
+
+  void _onInputChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _load() async {
     await _chat.deleteExpired(conversationId);
     final conv = await _chat.getConversation(conversationId);
     final msgs = await _chat.messagesFor(conversationId);
+    await _chat.markRead(conversationId);
     if (!mounted) return;
     setState(() {
       _msgs = msgs;
@@ -124,6 +146,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _incomingSub = session.incoming.listen((m) {
       if (m.conversationId == conversationId && mounted) {
         setState(() => _msgs = [..._msgs, m]);
+        _chat.markRead(conversationId);
       }
     });
     _deletionSub = session.deletions.listen((convId) async {
@@ -229,6 +252,10 @@ class _ChatScreenState extends State<ChatScreen> {
       messenger.showSnackBar(
           SnackBar(content: Text(l10n.sendError(e.toString()))));
     }
+  }
+
+  Future<void> _sendVoice() async {
+    await _pickAndSend(MessageType.voice);
   }
 
   Future<void> _pickAndSend(MessageType kind) async {
@@ -667,21 +694,11 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
             ),
           Expanded(
-            child: ListView.builder(
-              controller: _scroll,
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: _msgs.length,
-              itemBuilder: (ctx, i) {
-                final m = _msgs[i];
-                final isMe =
-                    m.senderId == (context.read<SessionService>().self?.id);
-                return MessageBubble(
-                  message: m,
-                  isMe: isMe,
-                  replyTo: _findMessage(m.replyToId),
-                  onLongPress: () => _showMessageMenu(m),
-                );
-              },
+            child: MessageListView(
+              messages: _msgs,
+              selfId: context.read<SessionService>().self?.id,
+              findMessage: _findMessage,
+              onLongPress: _showMessageMenu,
             ),
           ),
           _inputBar(),
@@ -791,24 +808,73 @@ class _ChatScreenState extends State<ChatScreen> {
                       minLines: 1,
                       maxLines: 5,
                       textInputAction: TextInputAction.newline,
+                      onTap: () {
+                        if (_showEmoji) setState(() => _showEmoji = false);
+                      },
                       decoration: InputDecoration(
                         hintText: AppLocalizations.of(context).messageHint,
                         isDense: true,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  IconButton(
+                    icon: Icon(
+                      _showEmoji
+                          ? Icons.keyboard_outlined
+                          : Icons.emoji_emotions_outlined,
+                    ),
+                    color: ShadowTheme.mutedOf(context),
+                    tooltip: AppLocalizations.of(context).emoji,
+                    onPressed: () =>
+                        setState(() => _showEmoji = !_showEmoji),
+                  ),
+                  const SizedBox(width: 2),
                   IconButton.filled(
-                    onPressed: _send,
+                    onPressed:
+                        _input.text.trim().isEmpty ? _sendVoice : _send,
                     style: IconButton.styleFrom(
                       backgroundColor: Theme.of(context).colorScheme.primary,
                       foregroundColor: Colors.white,
                     ),
-                    icon: const Icon(Icons.send, size: 20),
+                    icon: Icon(
+                      _input.text.trim().isEmpty
+                          ? Icons.mic_none
+                          : Icons.send,
+                      size: 20,
+                    ),
                   ),
                 ],
               ),
             ),
+            if (_showEmoji)
+              Container(
+                height: 190,
+                width: double.infinity,
+                color: ShadowTheme.cardOf(context),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(8),
+                  child: Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: _emojis
+                        .map(
+                          (e) => InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: () {
+                              _input.text = _input.text + e;
+                              _input.selection = TextSelection.collapsed(
+                                  offset: _input.text.length);
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.all(6),
+                              child: Text(e, style: const TextStyle(fontSize: 24)),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
