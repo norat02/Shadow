@@ -168,11 +168,16 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     });
     _settingSub = session.settingsChanged.listen((convId) async {
       if (convId != conversationId || !mounted) return;
+      final groupService = context.read<GroupService>();
       final conv = await _chat.getConversation(conversationId);
-      if (conv == null || !mounted) return;
+      final updatedGroup = await groupService.getGroup(group.id);
+      if (!mounted) return;
       setState(() {
-        _ttlSeconds = conv.ttlSeconds;
-        _restrictSaving = conv.restrictSaving;
+        if (updatedGroup != null) group = updatedGroup;
+        if (conv != null) {
+          _ttlSeconds = conv.ttlSeconds;
+          _restrictSaving = conv.restrictSaving;
+        }
       });
       await _syncLock();
     });
@@ -654,7 +659,19 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     );
   }
 
+  bool _canChangeSettings() {
+    final selfId = context.read<SessionService>().self?.id;
+    if (group.settingsLocked && selfId != group.ownerId) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Chủ nhóm đã khóa quyền đổi cài đặt')),
+      );
+      return false;
+    }
+    return true;
+  }
+
   Future<void> _chooseTtl() async {
+    if (!_canChangeSettings()) return;
     final chosen = await showDialog<int>(
       context: context,
       builder: (ctx) => SimpleDialog(
@@ -681,6 +698,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   }
 
   Future<void> _toggleRestrictSaving() async {
+    if (!_canChangeSettings()) return;
     final next = !_restrictSaving;
     final session = context.read<SessionService>();
     await _chat.updateConversationSettings(
@@ -715,6 +733,33 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Chủ nhóm: ${group.ownerId}'),
+              if (isOwner)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Khóa đổi cài đặt nhóm'),
+                  subtitle: const Text(
+                      'Chỉ chủ nhóm được đổi hẹn giờ xóa/cấm lưu'),
+                  value: group.settingsLocked,
+                  onChanged: (v) async {
+                    await groupService.setSettingsLocked(group.id, v);
+                    await session.sendGroupSettingsLock(
+                      conversationId: conversationId,
+                      groupId: group.id,
+                      locked: v,
+                    );
+                    if (!mounted) return;
+                    setState(() {
+                      group = Group(
+                        id: group.id,
+                        name: group.name,
+                        ownerId: group.ownerId,
+                        createdAt: group.createdAt,
+                        settingsLocked: v,
+                      );
+                    });
+                    setDialog(() {});
+                  },
+                ),
               const SizedBox(height: 8),
               const Text('Thành viên:'),
               SizedBox(
