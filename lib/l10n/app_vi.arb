@@ -74,5 +74,14 @@
   "yesterday": "Hôm qua",
   "emoji": "Emoji",
   "youPrefix": "Bạn: {text}",
-  "@youPrefix": {"placeholders": {"text": {"type": "String"}}}
+  "@youPrefix": {"placeholders": {"text": {"type": "String"}}},
+  "chatActions": "Tùy chọn trò chuyện",
+  "pinChat": "Ghim",
+  "unpinChat": "Bỏ ghim",
+  "muteChat": "Tắt thông báo",
+  "unmuteChat": "Bật thông báo",
+  "archiveChat": "Lưu trữ",
+  "unarchiveChat": "Bỏ lưu trữ",
+  "archivedChats": "Đã lưu trữ",
+  "noArchivedChats": "Không có cuộc trò chuyện lưu trữ"
 }

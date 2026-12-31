@@ -74,5 +74,14 @@
   "yesterday": "Yesterday",
   "emoji": "Emoji",
   "youPrefix": "You: {text}",
-  "@youPrefix": {"placeholders": {"text": {"type": "String"}}}
+  "@youPrefix": {"placeholders": {"text": {"type": "String"}}},
+  "chatActions": "Chat options",
+  "pinChat": "Pin",
+  "unpinChat": "Unpin",
+  "muteChat": "Mute notifications",
+  "unmuteChat": "Unmute notifications",
+  "archiveChat": "Archive",
+  "unarchiveChat": "Unarchive",
+  "archivedChats": "Archived",
+  "noArchivedChats": "No archived chats"
 }

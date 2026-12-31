@@ -72,11 +72,17 @@ class ChatService {
     String id, {
     bool? restrictSaving,
     int? ttlSeconds,
+    bool? isPinned,
+    bool? isMuted,
+    bool? isArchived,
   }) async {
     final d = await db.db;
     final values = <String, Object?>{};
     if (restrictSaving != null) values['restrict_saving'] = restrictSaving ? 1 : 0;
     if (ttlSeconds != null) values['ttl_seconds'] = ttlSeconds;
+    if (isPinned != null) values['is_pinned'] = isPinned ? 1 : 0;
+    if (isMuted != null) values['is_muted'] = isMuted ? 1 : 0;
+    if (isArchived != null) values['is_archived'] = isArchived ? 1 : 0;
     if (values.isEmpty) return;
     await d.update('conversations', values, where: 'id = ?', whereArgs: [id]);
   }

@@ -74,5 +74,14 @@
   "yesterday": "昨天",
   "emoji": "表情",
   "youPrefix": "你：{text}",
-  "@youPrefix": {"placeholders": {"text": {"type": "String"}}}
+  "@youPrefix": {"placeholders": {"text": {"type": "String"}}},
+  "chatActions": "聊天选项",
+  "pinChat": "置顶",
+  "unpinChat": "取消置顶",
+  "muteChat": "静音",
+  "unmuteChat": "取消静音",
+  "archiveChat": "归档",
+  "unarchiveChat": "取消归档",
+  "archivedChats": "已归档",
+  "noArchivedChats": "没有已归档的聊天"
 }
