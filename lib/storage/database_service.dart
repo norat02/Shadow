@@ -32,13 +32,14 @@ class DatabaseService {
       return factory.openDatabase(
         path,
         options: OpenDatabaseOptions(
-          version: 5,
+          version: 6,
           onCreate: (db, v) async => _createSchema(db),
           onUpgrade: (db, oldV, newV) async {
             if (oldV < 2) await _createSchema(db);
             if (oldV < 3) await _migrateToV3(db);
             if (oldV < 4) await _migrateToV4(db);
             if (oldV < 5) await _migrateToV5(db);
+            if (oldV < 6) await _migrateToV6(db);
           },
         ),
       );
@@ -53,7 +54,7 @@ class DatabaseService {
     final database = await sqlcipher.openDatabase(
       path,
       password: pw,
-      version: 5,
+      version: 6,
       onCreate: (db, v) async {
         await _createSchema(db);
       },
@@ -62,6 +63,7 @@ class DatabaseService {
         if (oldV < 3) await _migrateToV3(db);
         if (oldV < 4) await _migrateToV4(db);
         if (oldV < 5) await _migrateToV5(db);
+        if (oldV < 6) await _migrateToV6(db);
       },
     );
     return database;
@@ -124,6 +126,19 @@ class DatabaseService {
     } catch (_) {}
   }
 
+  Future<void> _migrateToV6(Database db) async {
+    try {
+      await db.execute('ALTER TABLE messages ADD COLUMN edited_at INTEGER');
+    } catch (_) {}
+    try {
+      await db.execute('ALTER TABLE messages ADD COLUMN reactions TEXT');
+    } catch (_) {}
+    try {
+      await db.execute(
+          'ALTER TABLE messages ADD COLUMN is_pinned INTEGER DEFAULT 0');
+    } catch (_) {}
+  }
+
   Future<void> _createSchema(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS conversations (
@@ -174,7 +189,10 @@ class DatabaseService {
         signature TEXT,
         reply_to_id TEXT,
         forwarded_from TEXT,
-        expires_at INTEGER
+        expires_at INTEGER,
+        edited_at INTEGER,
+        reactions TEXT,
+        is_pinned INTEGER DEFAULT 0
       )
     ''');
     await db.execute('''

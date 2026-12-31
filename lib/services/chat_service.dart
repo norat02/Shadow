@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
@@ -51,6 +53,61 @@ class ChatService {
       limit: limit,
     );
     return rows.map(Message.fromMap).toList();
+  }
+
+  Future<Message?> messageById(String id) async {
+    final d = await db.db;
+    final rows =
+        await d.query('messages', where: 'id = ?', whereArgs: [id]);
+    if (rows.isEmpty) return null;
+    return Message.fromMap(rows.first);
+  }
+
+  Future<void> editMessage(String id, String text, DateTime editedAt) async {
+    final d = await db.db;
+    await d.update(
+      'messages',
+      {'text': text, 'edited_at': editedAt.millisecondsSinceEpoch},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  /// Adds or removes [senderId]'s reaction on a message.
+  Future<void> setReaction(
+    String messageId,
+    String emoji,
+    String senderId, {
+    bool remove = false,
+  }) async {
+    final msg = await messageById(messageId);
+    if (msg == null) return;
+    final reactions = <String, List<String>>{};
+    msg.reactions.forEach((k, v) => reactions[k] = List<String>.from(v));
+    for (final key in reactions.keys.toList()) {
+      reactions[key]!.remove(senderId);
+      if (reactions[key]!.isEmpty) reactions.remove(key);
+    }
+    if (!remove) {
+      reactions.putIfAbsent(emoji, () => []).add(senderId);
+    }
+    final d = await db.db;
+    await d.update(
+      'messages',
+      {'reactions': jsonEncode(reactions)},
+      where: 'id = ?',
+      whereArgs: [messageId],
+    );
+  }
+
+  Future<void> setMessagePinned(String messageId, bool pinned) async {
+    final d = await db.db;
+    await d.update(
+      'messages',
+      {'is_pinned': pinned ? 1 : 0},
+      where: 'id = ?',
+      whereArgs: [messageId],
+    );
   }
 
   Future<void> deleteMessage(String messageId) async {

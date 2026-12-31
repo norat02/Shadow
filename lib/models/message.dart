@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 enum MessageStatus { pending, sent, delivered, read, failed }
 enum MessageType { text, image, video, file, voice }
 
@@ -19,6 +21,9 @@ class Message {
   final String? replyToId;
   final String? forwardedFrom;
   final DateTime? expiresAt;
+  final DateTime? editedAt;
+  final Map<String, List<String>> reactions;
+  final bool isPinned;
 
   const Message({
     required this.id,
@@ -38,6 +43,9 @@ class Message {
     this.replyToId,
     this.forwardedFrom,
     this.expiresAt,
+    this.editedAt,
+    this.reactions = const {},
+    this.isPinned = false,
   });
 
   Message copyWith({
@@ -48,6 +56,9 @@ class Message {
     String? replyToId,
     String? forwardedFrom,
     DateTime? expiresAt,
+    DateTime? editedAt,
+    Map<String, List<String>>? reactions,
+    bool? isPinned,
   }) =>
       Message(
         id: id,
@@ -67,6 +78,9 @@ class Message {
         replyToId: replyToId ?? this.replyToId,
         forwardedFrom: forwardedFrom ?? this.forwardedFrom,
         expiresAt: expiresAt ?? this.expiresAt,
+        editedAt: editedAt ?? this.editedAt,
+        reactions: reactions ?? this.reactions,
+        isPinned: isPinned ?? this.isPinned,
       );
 
   Map<String, dynamic> toMap() => {
@@ -87,6 +101,9 @@ class Message {
         'reply_to_id': replyToId,
         'forwarded_from': forwardedFrom,
         'expires_at': expiresAt?.millisecondsSinceEpoch,
+        'edited_at': editedAt?.millisecondsSinceEpoch,
+        'reactions': jsonEncode(reactions),
+        'is_pinned': isPinned ? 1 : 0,
       };
 
   factory Message.fromMap(Map<String, dynamic> m) => Message(
@@ -111,5 +128,27 @@ class Message {
         expiresAt: m['expires_at'] != null
             ? DateTime.fromMillisecondsSinceEpoch(m['expires_at'] as int)
             : null,
+        editedAt: m['edited_at'] != null
+            ? DateTime.fromMillisecondsSinceEpoch(m['edited_at'] as int)
+            : null,
+        reactions: _decodeReactions(m['reactions'] as String?),
+        isPinned: (m['is_pinned'] as int?) == 1,
       );
+
+  static Map<String, List<String>> _decodeReactions(String? raw) {
+    if (raw == null || raw.isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        final out = <String, List<String>>{};
+        decoded.forEach((emoji, ids) {
+          if (ids is List) {
+            out[emoji] = ids.map((e) => e.toString()).toList();
+          }
+        });
+        return out;
+      }
+    } catch (_) {}
+    return const {};
+  }
 }
