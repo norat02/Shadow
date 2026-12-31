@@ -19,9 +19,14 @@ import '../../theme.dart';
 import '../../webrtc/peer_connection_manager.dart';
 import '../widgets/forward_target.dart';
 import '../widgets/message_bubble.dart';
+import '../widgets/message_list.dart';
 
 class GroupChatScreen extends StatefulWidget {
-  const GroupChatScreen({super.key});
+  const GroupChatScreen({super.key, this.group});
+
+  /// Optional value used when the chat is embedded in the wide layout.
+  final Group? group;
+
   @override
   State<GroupChatScreen> createState() => _GroupChatScreenState();
 }
@@ -31,7 +36,6 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   late String conversationId;
   List<Contact> _members = [];
   final _input = TextEditingController();
-  final _scroll = ScrollController();
   List<Message> _msgs = [];
   final Map<String, P2PState> _memberState = {};
   bool _ready = false;
@@ -51,9 +55,13 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_ready) return;
-    final args =
-        ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
-    group = args['group'] as Group;
+    if (widget.group != null) {
+      group = widget.group!;
+    } else {
+      final args =
+          ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+      group = args['group'] as Group;
+    }
     conversationId = 'group_${group.id}';
     _chat = context.read<ChatService>();
     _guard = context.read<ScreenshotGuard>();
@@ -74,7 +82,6 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     _settingSub?.cancel();
     if (_locked) _guard?.popLock();
     _input.dispose();
-    _scroll.dispose();
     super.dispose();
   }
 
@@ -85,6 +92,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     await _chat.deleteExpired(conversationId);
     final conv = await _chat.getConversation(conversationId);
     final msgs = await _chat.messagesFor(conversationId);
+    await _chat.markRead(conversationId);
     final memberIds = await groupService.memberIds(group.id);
     final contacts = <Contact>[];
     for (final id in memberIds) {
@@ -146,6 +154,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     _incomingSub = session.incoming.listen((m) {
       if (m.conversationId == conversationId && mounted) {
         setState(() => _msgs = [..._msgs, m]);
+        _chat.markRead(conversationId);
       }
     });
     _deletionSub = session.deletions.listen((convId) async {
@@ -822,21 +831,11 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
               ),
             ),
           Expanded(
-            child: ListView.builder(
-              controller: _scroll,
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: _msgs.length,
-              itemBuilder: (ctx, i) {
-                final m = _msgs[i];
-                final isMe =
-                    m.senderId == (context.read<SessionService>().self?.id);
-                return MessageBubble(
-                  message: m,
-                  isMe: isMe,
-                  replyTo: _findMessage(m.replyToId),
-                  onLongPress: () => _showMessageMenu(m),
-                );
-              },
+            child: MessageListView(
+              messages: _msgs,
+              selfId: context.read<SessionService>().self?.id,
+              findMessage: _findMessage,
+              onLongPress: _showMessageMenu,
             ),
           ),
           _inputBar(),
