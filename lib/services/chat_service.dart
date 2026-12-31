@@ -273,6 +273,36 @@ class ChatService {
     await d.delete('pending_updates', where: 'id = ?', whereArgs: [id]);
   }
 
+  /// True if an update/control frame with this counter was already accepted.
+  Future<bool> hasSeenFrame(
+      String conv, String sender, String kind, int counter) async {
+    final d = await db.db;
+    final rows = await d.query(
+      'seen_frames',
+      columns: ['counter'],
+      where: 'conv = ? AND sender = ? AND kind = ? AND counter = ?',
+      whereArgs: [conv, sender, kind, counter],
+      limit: 1,
+    );
+    return rows.isNotEmpty;
+  }
+
+  Future<void> markFrameSeen(
+      String conv, String sender, String kind, int counter) async {
+    final d = await db.db;
+    await d.insert(
+      'seen_frames',
+      {
+        'conv': conv,
+        'sender': sender,
+        'kind': kind,
+        'counter': counter,
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+  }
+
   Future<bool> isReplay(String conversationId, int counter,
       {String? senderId}) async {
     final d = await db.db;

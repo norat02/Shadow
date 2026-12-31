@@ -63,10 +63,13 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
       - name: Restore Windows project if missing
+        shell: bash
         run: |
-          if [ ! -f windows/runner/Runner.exe.manifest ]; then
+          if [ ! -f windows/runner/resources/app_icon.ico ]; then
             flutter create --platforms=windows --project-name shadowchat_zero_max .
+            git checkout -- windows
           fi
+          test -f windows/runner/resources/app_icon.ico
       - run: flutter pub get
       - name: Build Rust for Windows
         run: |
