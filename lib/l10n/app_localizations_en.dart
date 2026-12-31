@@ -199,4 +199,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String youPrefix(String text) {
     return 'You: $text';
   }
+
+  @override
+  String get chatActions => 'Chat options';
+
+  @override
+  String get pinChat => 'Pin';
+
+  @override
+  String get unpinChat => 'Unpin';
+
+  @override
+  String get muteChat => 'Mute notifications';
+
+  @override
+  String get unmuteChat => 'Unmute notifications';
+
+  @override
+  String get archiveChat => 'Archive';
+
+  @override
+  String get unarchiveChat => 'Unarchive';
+
+  @override
+  String get archivedChats => 'Archived';
+
+  @override
+  String get noArchivedChats => 'No archived chats';
 }

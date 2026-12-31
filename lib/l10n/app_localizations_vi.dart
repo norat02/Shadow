@@ -199,4 +199,31 @@ class AppLocalizationsVi extends AppLocalizations {
   String youPrefix(String text) {
     return 'Bạn: $text';
   }
+
+  @override
+  String get chatActions => 'Tùy chọn trò chuyện';
+
+  @override
+  String get pinChat => 'Ghim';
+
+  @override
+  String get unpinChat => 'Bỏ ghim';
+
+  @override
+  String get muteChat => 'Tắt thông báo';
+
+  @override
+  String get unmuteChat => 'Bật thông báo';
+
+  @override
+  String get archiveChat => 'Lưu trữ';
+
+  @override
+  String get unarchiveChat => 'Bỏ lưu trữ';
+
+  @override
+  String get archivedChats => 'Đã lưu trữ';
+
+  @override
+  String get noArchivedChats => 'Không có cuộc trò chuyện lưu trữ';
 }

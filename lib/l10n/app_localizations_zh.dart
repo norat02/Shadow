@@ -199,4 +199,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String youPrefix(String text) {
     return '你：$text';
   }
+
+  @override
+  String get chatActions => '聊天选项';
+
+  @override
+  String get pinChat => '置顶';
+
+  @override
+  String get unpinChat => '取消置顶';
+
+  @override
+  String get muteChat => '静音';
+
+  @override
+  String get unmuteChat => '取消静音';
+
+  @override
+  String get archiveChat => '归档';
+
+  @override
+  String get unarchiveChat => '取消归档';
+
+  @override
+  String get archivedChats => '已归档';
+
+  @override
+  String get noArchivedChats => '没有已归档的聊天';
 }
