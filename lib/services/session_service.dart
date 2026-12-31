@@ -46,6 +46,9 @@ class SessionService {
   final _deletions = StreamController<String>.broadcast();
   Stream<String> get deletions => _deletions.stream;
 
+  final _messageUpdates = StreamController<String>.broadcast();
+  Stream<String> get messageUpdates => _messageUpdates.stream;
+
   final _settingsChanged = StreamController<String>.broadcast();
   Stream<String> get settingsChanged => _settingsChanged.stream;
 
@@ -232,6 +235,31 @@ class SessionService {
       final createdAt = DateTime.fromMillisecondsSinceEpoch(env['ts'] as int);
       final payload = _decodeTextPayload(plain);
       final expireSeconds = (payload['expire'] as int?) ?? 0;
+      final msgId = env['id'] as String;
+      if (payload['edit_of'] != null) {
+        await chat.editMessage(
+          msgId,
+          payload['text'] as String? ?? '',
+          createdAt,
+        );
+        _messageUpdates.add(convId);
+        return;
+      }
+      if (payload['reaction_of'] != null) {
+        await chat.setReaction(
+          msgId,
+          payload['emoji'] as String? ?? '',
+          senderId,
+          remove: payload['remove'] == true,
+        );
+        _messageUpdates.add(convId);
+        return;
+      }
+      if (payload['pin_of'] != null) {
+        await chat.setMessagePinned(msgId, payload['pinned'] == true);
+        _messageUpdates.add(convId);
+        return;
+      }
       final msg = Message(
         id: env['id'] as String,
         conversationId: convId,
@@ -742,6 +770,87 @@ class SessionService {
     );
     await chat.insertMessage(msg);
     return msg;
+  }
+
+  /// Sends an encrypted edit of an existing text message.
+  Future<void> sendEditText({
+    required String conversationId,
+    required String messageId,
+    required String text,
+  }) async {
+    if (self == null) return;
+    await _sendEncryptedUpdate(
+      conversationId: conversationId,
+      messageId: messageId,
+      fields: {'edit_of': messageId, 'text': text},
+    );
+    await chat.editMessage(messageId, text, DateTime.now());
+  }
+
+  /// Sends an encrypted reaction add/remove for a message.
+  Future<void> sendReaction({
+    required String conversationId,
+    required String messageId,
+    required String emoji,
+    bool remove = false,
+  }) async {
+    if (self == null) return;
+    await _sendEncryptedUpdate(
+      conversationId: conversationId,
+      messageId: messageId,
+      fields: {'reaction_of': messageId, 'emoji': emoji, 'remove': remove},
+    );
+    await chat.setReaction(messageId, emoji, self!.id, remove: remove);
+  }
+
+  /// Sends an encrypted pin/unpin request for a message.
+  Future<void> sendPinMessage({
+    required String conversationId,
+    required String messageId,
+    required bool pinned,
+  }) async {
+    if (self == null) return;
+    await _sendEncryptedUpdate(
+      conversationId: conversationId,
+      messageId: messageId,
+      fields: {'pin_of': messageId, 'pinned': pinned},
+    );
+    await chat.setMessagePinned(messageId, pinned);
+  }
+
+  Future<void> _sendEncryptedUpdate({
+    required String conversationId,
+    required String messageId,
+    required Map<String, dynamic> fields,
+  }) async {
+    final msg = await chat.messageById(messageId);
+    if (msg == null) return;
+    final ck = await keys.loadConversationKey(conversationId);
+    if (ck == null || ck.revoked) return;
+    final counter = DateTime.now().microsecondsSinceEpoch;
+    final payload = jsonEncode({'_sc': 1, ...fields});
+    final enc = await crypto.aesEncrypt(
+      plaintext: payload,
+      keyB64: ck.aesKeyBase64,
+    );
+    final sigPayload = Uint8List.fromList(
+        utf8.encode('$conversationId|$counter|${enc.cipherB64}'));
+    final sig = await keys.sign(sigPayload);
+    final env = {
+      'v': 1,
+      'id': messageId,
+      'conv': conversationId,
+      'from': self!.id,
+      'to': msg.recipientId,
+      'type': MessageType.text.name,
+      'ts': DateTime.now().millisecondsSinceEpoch,
+      'counter': counter,
+      'c': enc.cipherB64,
+      'n': enc.nonceB64,
+      'm': enc.macB64,
+      'sig': sig,
+    };
+    _broadcast(conversationId, jsonEncode(env));
   }
 
   /// Sends a delete request to all connected peers of the conversation.
