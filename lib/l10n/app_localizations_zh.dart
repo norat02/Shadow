@@ -2,6 +2,7 @@ import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
 
+/// The translations for Chinese (`zh`).
 class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
@@ -139,4 +140,63 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get language => '语言';
+
+  @override
+  String get menu => '菜单';
+
+  @override
+  String get profile => '个人资料';
+
+  @override
+  String get myQr => '我的二维码';
+
+  @override
+  String get scanQr => '扫描二维码';
+
+  @override
+  String get newGroup => '新群组';
+
+  @override
+  String get newChat => '新聊天';
+
+  @override
+  String get bots => '机器人';
+
+  @override
+  String get settings => '设置';
+
+  @override
+  String get groupLabel => '群组';
+
+  @override
+  String get search => '搜索';
+
+  @override
+  String get searchHint => '搜索聊天和消息';
+
+  @override
+  String get searchChats => '聊天';
+
+  @override
+  String get searchMessages => '消息';
+
+  @override
+  String get noResults => '没有结果';
+
+  @override
+  String get selectChat => '选择聊天开始发消息';
+
+  @override
+  String get today => '今天';
+
+  @override
+  String get yesterday => '昨天';
+
+  @override
+  String get emoji => '表情';
+
+  @override
+  String youPrefix(String text) {
+    return '你：$text';
+  }
 }

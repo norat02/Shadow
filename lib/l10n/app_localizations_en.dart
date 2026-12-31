@@ -2,6 +2,7 @@ import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
 
+/// The translations for English (`en`).
 class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
@@ -139,4 +140,63 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get language => 'Language';
+
+  @override
+  String get menu => 'Menu';
+
+  @override
+  String get profile => 'Profile';
+
+  @override
+  String get myQr => 'My QR';
+
+  @override
+  String get scanQr => 'Scan QR';
+
+  @override
+  String get newGroup => 'New group';
+
+  @override
+  String get newChat => 'New chat';
+
+  @override
+  String get bots => 'Bots';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get groupLabel => 'Group';
+
+  @override
+  String get search => 'Search';
+
+  @override
+  String get searchHint => 'Search chats and messages';
+
+  @override
+  String get searchChats => 'Chats';
+
+  @override
+  String get searchMessages => 'Messages';
+
+  @override
+  String get noResults => 'No results';
+
+  @override
+  String get selectChat => 'Select a chat to start messaging';
+
+  @override
+  String get today => 'Today';
+
+  @override
+  String get yesterday => 'Yesterday';
+
+  @override
+  String get emoji => 'Emoji';
+
+  @override
+  String youPrefix(String text) {
+    return 'You: $text';
+  }
 }

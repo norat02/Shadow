@@ -2,6 +2,7 @@ import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
 
+/// The translations for Vietnamese (`vi`).
 class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
@@ -139,4 +140,63 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get language => 'Ngôn ngữ';
+
+  @override
+  String get menu => 'Menu';
+
+  @override
+  String get profile => 'Hồ sơ';
+
+  @override
+  String get myQr => 'QR của tôi';
+
+  @override
+  String get scanQr => 'Quét QR';
+
+  @override
+  String get newGroup => 'Nhóm mới';
+
+  @override
+  String get newChat => 'Cuộc trò chuyện mới';
+
+  @override
+  String get bots => 'Bot';
+
+  @override
+  String get settings => 'Cài đặt';
+
+  @override
+  String get groupLabel => 'Nhóm';
+
+  @override
+  String get search => 'Tìm kiếm';
+
+  @override
+  String get searchHint => 'Tìm cuộc trò chuyện và tin nhắn';
+
+  @override
+  String get searchChats => 'Cuộc trò chuyện';
+
+  @override
+  String get searchMessages => 'Tin nhắn';
+
+  @override
+  String get noResults => 'Không có kết quả';
+
+  @override
+  String get selectChat => 'Chọn cuộc trò chuyện để nhắn tin';
+
+  @override
+  String get today => 'Hôm nay';
+
+  @override
+  String get yesterday => 'Hôm qua';
+
+  @override
+  String get emoji => 'Emoji';
+
+  @override
+  String youPrefix(String text) {
+    return 'Bạn: $text';
+  }
 }
