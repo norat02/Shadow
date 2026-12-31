@@ -83,5 +83,13 @@
   "archiveChat": "Archive",
   "unarchiveChat": "Unarchive",
   "archivedChats": "Archived",
-  "noArchivedChats": "No archived chats"
+  "noArchivedChats": "No archived chats",
+  "editMessage": "Edit message",
+  "edited": "edited",
+  "editHint": "Enter new text",
+  "save": "Save",
+  "react": "React",
+  "pinMessage": "Pin message",
+  "unpinMessage": "Unpin message",
+  "pinnedMessage": "Pinned message"
 }

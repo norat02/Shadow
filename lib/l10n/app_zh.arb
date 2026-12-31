@@ -83,5 +83,13 @@
   "archiveChat": "归档",
   "unarchiveChat": "取消归档",
   "archivedChats": "已归档",
-  "noArchivedChats": "没有已归档的聊天"
+  "noArchivedChats": "没有已归档的聊天",
+  "editMessage": "编辑消息",
+  "edited": "已编辑",
+  "editHint": "输入新内容",
+  "save": "保存",
+  "react": "回应",
+  "pinMessage": "置顶消息",
+  "unpinMessage": "取消置顶消息",
+  "pinnedMessage": "已置顶消息"
 }

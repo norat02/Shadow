@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../models/message.dart';
 import '../../theme.dart';
 
@@ -154,10 +155,37 @@ class MessageBubble extends StatelessWidget {
                     ),
                   ),
                 _content(context, textColor),
+                if (message.reactions.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Wrap(
+                      spacing: 4,
+                      runSpacing: 4,
+                      children: message.reactions.entries.map((e) {
+                        final count = e.value.length;
+                        return Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            count > 1 ? '${e.key} $count' : e.key,
+                            style: TextStyle(fontSize: 12, color: textColor),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
                 const SizedBox(height: 3),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (message.isPinned) ...[
+                      Icon(Icons.push_pin, size: 12, color: timeColor),
+                      const SizedBox(width: 3),
+                    ],
                     if (message.expiresAt != null) ...[
                       Icon(Icons.timer_outlined, size: 12, color: timeColor),
                       const SizedBox(width: 2),
@@ -166,6 +194,11 @@ class MessageBubble extends StatelessWidget {
                       _time(message.createdAt),
                       style: TextStyle(color: timeColor, fontSize: 11),
                     ),
+                    if (message.editedAt != null)
+                      Text(
+                        ' ${AppLocalizations.of(context).edited}',
+                        style: TextStyle(color: timeColor, fontSize: 11),
+                      ),
                     if (showStatus && isMe) ...[
                       const SizedBox(width: 4),
                       Icon(

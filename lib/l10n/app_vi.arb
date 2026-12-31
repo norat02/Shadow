@@ -83,5 +83,13 @@
   "archiveChat": "Lưu trữ",
   "unarchiveChat": "Bỏ lưu trữ",
   "archivedChats": "Đã lưu trữ",
-  "noArchivedChats": "Không có cuộc trò chuyện lưu trữ"
+  "noArchivedChats": "Không có cuộc trò chuyện lưu trữ",
+  "editMessage": "Sửa tin nhắn",
+  "edited": "đã sửa",
+  "editHint": "Nhập nội dung mới",
+  "save": "Lưu",
+  "react": "Biểu cảm",
+  "pinMessage": "Ghim tin nhắn",
+  "unpinMessage": "Bỏ ghim tin nhắn",
+  "pinnedMessage": "Tin nhắn đã ghim"
 }
