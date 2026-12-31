@@ -270,7 +270,7 @@ class _BotSettingsScreenState extends State<BotSettingsScreen> {
               controller: _scrollCtrl,
               padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
               itemCount: _messages.length,
-              extractListViewBuilder: (index) {
+              itemBuilder: (context, index) {
                 final message = _messages[index];
                 if (message.fromUser) {
                   return _UserBubble(message: message);
@@ -296,7 +296,7 @@ class _BotSettingsScreenState extends State<BotSettingsScreen> {
                       label: const Text('Create another bot'),
                     ),
                   ),
-                  for (final _token != null) ...[
+                  if (_token != null) ...[
                     const SizedBox(width: 8),
                     OutlinedButton.icon(
                       onPressed: () => _copyToken(_token!),
@@ -331,8 +331,8 @@ class _BotSettingsScreenState extends State<BotSettingsScreen> {
                   const SizedBox(width: 8),
                   IconButton.filled(
                     onPressed: done || _busy ? null : _send,
-                    message.token != null
-                       ? const SizedBox(
+                    icon: _busy
+                        ? const SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
@@ -380,7 +380,7 @@ class _BotBubble extends StatelessWidget {
   const _BotBubble({required this.message, this.onCopy});
 
   final _Message message;
-  final VoidCallback/ onCopy;
+  final VoidCallback? onCopy;
 
   @override
   Widget build(BuildContext context) {
