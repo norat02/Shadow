@@ -4,12 +4,14 @@ class Group {
   final String name;
   final String ownerId; // identity id of creator
   final DateTime createdAt;
+  final bool settingsLocked;
 
   const Group({
     required this.id,
     required this.name,
     required this.ownerId,
     required this.createdAt,
+    this.settingsLocked = false,
   });
 
   Map<String, dynamic> toMap() => {
@@ -17,6 +19,7 @@ class Group {
         'name': name,
         'owner_id': ownerId,
         'created_at': createdAt.millisecondsSinceEpoch,
+        'settings_locked': settingsLocked ? 1 : 0,
       };
 
   factory Group.fromMap(Map<String, dynamic> m) => Group(
@@ -25,6 +28,7 @@ class Group {
         ownerId: m['owner_id'] as String,
         createdAt:
             DateTime.fromMillisecondsSinceEpoch(m['created_at'] as int),
+        settingsLocked: (m['settings_locked'] as int? ?? 0) == 1,
       );
 }
 

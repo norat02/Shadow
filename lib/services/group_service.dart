@@ -53,6 +53,16 @@ class GroupService {
     return rows.map((r) => r['contact_id'] as String).toList();
   }
 
+  Future<void> setSettingsLocked(String groupId, bool locked) async {
+    final d = await db.db;
+    await d.update(
+      'groups',
+      {'settings_locked': locked ? 1 : 0},
+      where: 'id = ?',
+      whereArgs: [groupId],
+    );
+  }
+
   Future<void> addMember(String groupId, String contactId) async {
     final d = await db.db;
     await d.insert(

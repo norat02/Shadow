@@ -44,6 +44,7 @@ void main() async {
     chat: chat,
     contacts: contacts,
     qr: qr,
+    groups: groups,
   );
   final backup = BackupService(crypto);
   final bots = BotService(

@@ -10,9 +10,10 @@ import '../crypto/keystore_service.dart';
 
 class DatabaseService {
   final KeystoreService keystore;
+  final String? pathOverride;
   Database? _db;
 
-  DatabaseService({required this.keystore});
+  DatabaseService({required this.keystore, this.pathOverride});
 
   bool get _isDesktop => Platform.isLinux || Platform.isWindows;
 
@@ -23,8 +24,8 @@ class DatabaseService {
   }
 
   Future<Database> _open() async {
-    final dir = await getApplicationDocumentsDirectory();
-    final path = p.join(dir.path, 'shadowchat.db');
+    final path = pathOverride ??
+        p.join((await getApplicationDocumentsDirectory()).path, 'shadowchat.db');
 
     if (_isDesktop) {
       sqfliteFfiInit();
@@ -32,7 +33,7 @@ class DatabaseService {
       return factory.openDatabase(
         path,
         options: OpenDatabaseOptions(
-          version: 7,
+          version: 8,
           onCreate: (db, v) async => _createSchema(db),
           onUpgrade: (db, oldV, newV) async {
             if (oldV < 2) await _createSchema(db);
@@ -41,6 +42,7 @@ class DatabaseService {
             if (oldV < 5) await _migrateToV5(db);
             if (oldV < 6) await _migrateToV6(db);
             if (oldV < 7) await _migrateToV7(db);
+            if (oldV < 8) await _migrateToV8(db);
           },
         ),
       );
@@ -55,7 +57,7 @@ class DatabaseService {
     final database = await sqlcipher.openDatabase(
       path,
       password: pw,
-      version: 7,
+      version: 8,
       onCreate: (db, v) async {
         await _createSchema(db);
       },
@@ -66,6 +68,7 @@ class DatabaseService {
         if (oldV < 5) await _migrateToV5(db);
         if (oldV < 6) await _migrateToV6(db);
         if (oldV < 7) await _migrateToV7(db);
+        if (oldV < 8) await _migrateToV8(db);
       },
     );
     return database;
@@ -154,6 +157,23 @@ class DatabaseService {
         'CREATE INDEX IF NOT EXISTS idx_pending_target ON pending_updates(target)');
   }
 
+  Future<void> _migrateToV8(Database db) async {
+    try {
+      await db.execute(
+          'ALTER TABLE groups ADD COLUMN settings_locked INTEGER DEFAULT 0');
+    } catch (_) {}
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS seen_frames (
+        conv TEXT NOT NULL,
+        sender TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        counter INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (conv, sender, kind, counter)
+      )
+    ''');
+  }
+
   Future<void> _createSchema(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS conversations (
@@ -175,7 +195,8 @@ class DatabaseService {
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
         owner_id TEXT NOT NULL,
-        created_at INTEGER NOT NULL
+        created_at INTEGER NOT NULL,
+        settings_locked INTEGER DEFAULT 0
       )
     ''');
     await db.execute('''
@@ -231,6 +252,16 @@ class DatabaseService {
     ''');
     await db.execute(
         'CREATE INDEX IF NOT EXISTS idx_pending_target ON pending_updates(target)');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS seen_frames (
+        conv TEXT NOT NULL,
+        sender TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        counter INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (conv, sender, kind, counter)
+      )
+    ''');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_msg_conv ON messages(conversation_id)');
   }
 
