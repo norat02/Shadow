@@ -36,6 +36,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   List<Message> _msgResults = [];
   int _searchToken = 0;
   String? _selectedConvId;
+  bool _showArchived = false;
 
   @override
   void initState() {
@@ -144,6 +145,170 @@ class _ChatListScreenState extends State<ChatListScreen> {
     } else if (group != null) {
       await _openGroup(group);
     }
+  }
+
+  Future<void> _ensureConversation(String convId) async {
+    final chat = context.read<ChatService>();
+    final existing = await chat.getConversation(convId);
+    if (existing != null) return;
+    if (convId.startsWith('group_')) {
+      await chat.upsertConversation(Conversation(
+        id: convId,
+        groupId: convId.substring('group_'.length),
+        isGroup: true,
+      ));
+    } else if (convId.startsWith('conv_')) {
+      await chat.upsertConversation(Conversation(
+        id: convId,
+        contactId: convId.substring('conv_'.length),
+      ));
+    }
+  }
+
+  Future<void> _togglePin(_RowData r) async {
+    final chat = context.read<ChatService>();
+    await _ensureConversation(r.convId);
+    final pinned = r.conv?.isPinned ?? false;
+    await chat.updateConversationSettings(
+          r.convId,
+          isPinned: !pinned,
+        );
+    if (mounted) _load();
+  }
+
+  Future<void> _toggleMute(_RowData r) async {
+    final chat = context.read<ChatService>();
+    await _ensureConversation(r.convId);
+    final muted = r.conv?.isMuted ?? false;
+    await chat.updateConversationSettings(
+          r.convId,
+          isMuted: !muted,
+        );
+    if (mounted) _load();
+  }
+
+  Future<void> _toggleArchive(_RowData r) async {
+    final chat = context.read<ChatService>();
+    await _ensureConversation(r.convId);
+    final archived = r.conv?.isArchived ?? false;
+    await chat.updateConversationSettings(
+          r.convId,
+          isArchived: !archived,
+        );
+    if (mounted) _load();
+  }
+
+  Future<void> _showChatActions(_RowData r) async {
+    final l10n = AppLocalizations.of(context);
+    final pinned = r.conv?.isPinned ?? false;
+    final muted = r.conv?.isMuted ?? false;
+    final archived = r.conv?.isArchived ?? false;
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Text(
+                l10n.chatActions,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            ListTile(
+              leading: Icon(pinned
+                  ? Icons.push_pin_outlined
+                  : Icons.push_pin_outlined),
+              title: Text(pinned ? l10n.unpinChat : l10n.pinChat),
+              onTap: () {
+                Navigator.pop(ctx);
+                _togglePin(r);
+              },
+            ),
+            ListTile(
+              leading: Icon(muted
+                  ? Icons.notifications_active_outlined
+                  : Icons.notifications_off_outlined),
+              title: Text(muted ? l10n.unmuteChat : l10n.muteChat),
+              onTap: () {
+                Navigator.pop(ctx);
+                _toggleMute(r);
+              },
+            ),
+            ListTile(
+              leading: Icon(archived
+                  ? Icons.unarchive_outlined
+                  : Icons.archive_outlined),
+              title: Text(archived ? l10n.unarchiveChat : l10n.archiveChat),
+              onTap: () {
+                Navigator.pop(ctx);
+                _toggleArchive(r);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildChatItem(_RowData r) {
+    final last = r.last;
+    final selfId = context.read<SessionService>().self?.id;
+    final isMe = last != null && last.senderId == selfId;
+    final archived = r.conv?.isArchived == true;
+    final pinned = r.conv?.isPinned == true;
+    final muted = r.conv?.isMuted == true;
+    final subtitle = last == null ? r.fallbackSubtitle : _preview(last);
+    final row = _ChatRow(
+      title: r.title,
+      subtitle: subtitle,
+      icon: r.icon,
+      initials: r.initials,
+      color: r.color,
+      time: _timeLabel(last?.createdAt ?? r.conv?.lastMessageAt),
+      unread: r.conv?.unreadCount ?? 0,
+      outgoingStatus: isMe ? last.status : null,
+      selected: _isWide && _selectedConvId == r.convId,
+      pinned: pinned,
+      muted: muted,
+      onLongPress: () => _showChatActions(r),
+      onTap: r.onTap,
+    );
+    return Dismissible(
+      key: ValueKey('row_${r.convId}'),
+      direction: DismissDirection.horizontal,
+      background: Container(
+        color: ShadowTheme.purple,
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.only(left: 20),
+        child: Icon(
+          pinned ? Icons.push_pin_outlined : Icons.push_pin,
+          color: Colors.white,
+        ),
+      ),
+      secondaryBackground: Container(
+        color: Colors.orange,
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        child: Icon(
+          archived ? Icons.unarchive_outlined : Icons.archive_outlined,
+          color: Colors.white,
+        ),
+      ),
+      confirmDismiss: (direction) async {
+        if (direction == DismissDirection.startToEnd) {
+          await _togglePin(r);
+        } else {
+          await _toggleArchive(r);
+        }
+        return false;
+      },
+      child: row,
+    );
   }
 
   Future<void> _startNewChat() async {
@@ -313,6 +478,15 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    if (_showArchived) {
+      return AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => setState(() => _showArchived = false),
+        ),
+        title: Text(l10n.archivedChats),
+      );
+    }
     if (_searching) {
       return AppBar(
         leading: IconButton(
@@ -522,14 +696,23 @@ class _ChatListScreenState extends State<ChatListScreen> {
                     child: Row(
                       children: [
                         IconButton(
-                          icon: const Icon(Icons.menu),
-                          tooltip: l10n.menu,
-                          onPressed: () =>
-                              _scaffoldKey.currentState?.openDrawer(),
+                          icon: Icon(_showArchived
+                              ? Icons.arrow_back
+                              : Icons.menu),
+                          tooltip: _showArchived ? l10n.close : l10n.menu,
+                          onPressed: () {
+                            if (_showArchived) {
+                              setState(() => _showArchived = false);
+                            } else {
+                              _scaffoldKey.currentState?.openDrawer();
+                            }
+                          },
                         ),
                         Expanded(
                           child: Text(
-                            l10n.chatListTitle,
+                            _showArchived
+                                ? l10n.archivedChats
+                                : l10n.chatListTitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -620,6 +803,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildBody(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final q = _query.trim();
     if (q.isNotEmpty) return _buildSearchResults(context, q);
     if (_contacts.isEmpty && _groups.isEmpty && _conversations.isEmpty) {
@@ -651,31 +835,46 @@ class _ChatListScreenState extends State<ChatListScreen> {
         ),
       );
     }
-    final rows = _rows();
+    final all = _rows();
+    final archivedCount =
+        all.where((r) => r.conv?.isArchived == true).length;
+    final rows = _showArchived
+        ? all.where((r) => r.conv?.isArchived == true).toList()
+        : all.where((r) => r.conv?.isArchived != true).toList();
+    final headerCount = (!_showArchived && archivedCount > 0) ? 1 : 0;
+    if (_showArchived && rows.isEmpty) {
+      return Center(
+        child: Text(
+          l10n.noArchivedChats,
+          style: TextStyle(color: ShadowTheme.mutedOf(context)),
+        ),
+      );
+    }
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView.separated(
         padding: const EdgeInsets.only(bottom: 80),
-        itemCount: rows.length,
+        itemCount: rows.length + headerCount,
         separatorBuilder: (_, __) => const Divider(indent: 78),
         itemBuilder: (ctx, i) {
-          final r = rows[i];
-          final last = r.last;
-          final selfId = context.read<SessionService>().self?.id;
-          final isMe = last != null && last.senderId == selfId;
-          final subtitle = last == null ? r.fallbackSubtitle : _preview(last);
-          return _ChatRow(
-            title: r.title,
-            subtitle: subtitle,
-            icon: r.icon,
-            initials: r.initials,
-            color: r.color,
-            time: _timeLabel(last?.createdAt ?? r.conv?.lastMessageAt),
-            unread: r.conv?.unreadCount ?? 0,
-            outgoingStatus: isMe ? last.status : null,
-            selected: _isWide && _selectedConvId == r.convId,
-            onTap: r.onTap,
-          );
+          if (i < headerCount) {
+            return ListTile(
+              leading: CircleAvatar(
+                backgroundColor: ShadowTheme.cardOf(context),
+                child: Icon(
+                  Icons.archive_outlined,
+                  color: ShadowTheme.mutedOf(context),
+                ),
+              ),
+              title: Text(l10n.archivedChats),
+              trailing: Text(
+                '$archivedCount',
+                style: TextStyle(color: ShadowTheme.mutedOf(context)),
+              ),
+              onTap: () => setState(() => _showArchived = true),
+            );
+          }
+          return _buildChatItem(rows[i - headerCount]);
         },
       ),
     );
@@ -807,6 +1006,9 @@ class _ChatRow extends StatelessWidget {
     this.unread = 0,
     this.outgoingStatus,
     this.selected = false,
+    this.pinned = false,
+    this.muted = false,
+    this.onLongPress,
   });
 
   final String title;
@@ -819,6 +1021,9 @@ class _ChatRow extends StatelessWidget {
   final int unread;
   final MessageStatus? outgoingStatus;
   final bool selected;
+  final bool pinned;
+  final bool muted;
+  final VoidCallback? onLongPress;
 
   IconData? _statusIcon() {
     switch (outgoingStatus) {
@@ -864,6 +1069,24 @@ class _ChatRow extends StatelessWidget {
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
           ),
+          if (pinned)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: Icon(
+                Icons.push_pin,
+                size: 13,
+                color: ShadowTheme.mutedOf(context),
+              ),
+            ),
+          if (muted)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: Icon(
+                Icons.notifications_off_outlined,
+                size: 14,
+                color: ShadowTheme.mutedOf(context),
+              ),
+            ),
           if (statusIcon != null) ...[
             Icon(
               statusIcon,
@@ -898,7 +1121,9 @@ class _ChatRow extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: ShadowTheme.purple,
+                color: muted
+                    ? ShadowTheme.mutedOf(context)
+                    : ShadowTheme.purple,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -913,6 +1138,7 @@ class _ChatRow extends StatelessWidget {
         ],
       ),
       onTap: onTap,
+      onLongPress: onLongPress,
     );
   }
 }
