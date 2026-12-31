@@ -11,6 +11,7 @@ import 'package:uuid/uuid.dart';
 import '../crypto/crypto_service.dart';
 import '../crypto/key_manager.dart';
 import '../models/contact.dart';
+import '../models/group.dart';
 import '../models/identity.dart';
 import '../models/message.dart';
 import '../qr/qr_pairing_service.dart';
@@ -18,6 +19,8 @@ import '../webrtc/peer_connection_manager.dart';
 import '../webrtc/ice_config.dart';
 import 'chat_service.dart';
 import 'contact_service.dart';
+import 'frame_security.dart';
+import 'group_service.dart';
 
 class SessionService {
   final KeyManager keys;
@@ -25,6 +28,7 @@ class SessionService {
   final ChatService chat;
   final ContactService contacts;
   final QrPairingService qr;
+  final GroupService? groups;
   final _uuid = const Uuid();
 
   Identity? self;
@@ -61,6 +65,7 @@ class SessionService {
     required this.chat,
     required this.contacts,
     required this.qr,
+    this.groups,
   });
 
   Future<void> startPeer({
@@ -73,7 +78,7 @@ class SessionService {
     activeConversationId = conversationId;
     peer = PeerConnectionManager(
       config: const IceConfig(),
-      onMessage: _handleWireMessage,
+      onMessage: (raw) => handleWireMessage(raw, contact.id),
       onStateChange: (s) {
         state = s;
         if (s == P2PState.connectedDirect || s == P2PState.connectedRelay) {
@@ -133,25 +138,41 @@ class SessionService {
     }
   }
 
-  Future<void> _handleWireMessage(String raw) async {
+  /// Handles one incoming frame from the peer that owns the data channel.
+  Future<void> handleWireMessage(String raw, String peerId) async {
     try {
       final env = jsonDecode(raw) as Map<String, dynamic>;
-      final kind = env['kind'] as String?;
+      final kind = (env['kind'] as String?) ?? 'msg';
+      final senderId = FramePolicy.senderForPeer(env, peerId);
+      if (senderId == null) return;
+      final senderContact = await contacts.get(senderId);
+      if (senderContact == null) return;
+      final verifier = FrameVerifier(crypto);
+      if (!await verifier.verify(
+        env: env,
+        publicKeyB64: senderContact.ed25519PublicKey,
+        kind: kind,
+      )) {
+        return;
+      }
 
       if (kind == 'file_start') {
-        final id = env['id'] as String;
-        final convId = env['conv'] as String;
+        final id = env['id'] as String?;
+        final convId = env['conv'] as String?;
+        if (id == null || convId == null) return;
+        if (!await _isConversationMember(convId, senderId)) return;
+        final name = env['name'] as String? ?? '';
         final buf = _FileReceiveBuffer(
           id: id,
           conversationId: convId,
-          senderId: env['from'] as String,
-          recipientId: env['to'] as String,
-          name: env['name'] as String,
-          size: env['size'] as int,
-          total: env['total'] as int,
-          nonceB64: env['n'] as String,
-          macB64: env['m'] as String,
-          type: _inferType(env['name'] as String, env['type'] as String?),
+          senderId: senderId,
+          recipientId: env['to'] as String? ?? '',
+          name: name,
+          size: env['size'] as int? ?? 0,
+          total: env['total'] as int? ?? 0,
+          nonceB64: env['n'] as String? ?? '',
+          macB64: env['m'] as String? ?? '',
+          type: _inferType(name, env['type'] as String?),
           replyToId: env['reply_to'] as String?,
           forwardedFrom: env['forwarded_from'] as String?,
           expireSeconds: (env['expire'] as int?) ?? 0,
@@ -161,11 +182,16 @@ class SessionService {
       }
 
       if (kind == 'file_chunk') {
-        final id = env['id'] as String;
-        final buf = _fileBuffers[id];
+        final id = env['id'] as String?;
+        final buf = id == null ? null : _fileBuffers[id];
         if (buf == null) return;
-        final idx = env['idx'] as int;
-        buf.chunks[idx] = env['data'] as String;
+        if (buf.senderId != senderId || buf.conversationId != env['conv']) {
+          return;
+        }
+        final idx = env['idx'] as int?;
+        final data = env['data'] as String?;
+        if (idx == null || data == null) return;
+        buf.chunks[idx] = data;
         buf.received++;
         if (buf.received >= buf.total) {
           await _finalizeReceivedFile(buf);
@@ -177,34 +203,126 @@ class SessionService {
       if (kind == 'msg_delete') {
         final convId = env['conv'] as String?;
         final msgId = env['id'] as String?;
-        if (msgId != null) {
-          await chat.deleteMessage(msgId);
-          if (convId != null) _deletions.add(convId);
+        final counter = env['counter'] as int?;
+        if (convId == null || msgId == null || counter == null) return;
+        final isGroup = FramePolicy.isGroupConversation(convId);
+        String? groupOwnerId;
+        if (isGroup) {
+          final group = await _groupForConversation(convId);
+          if (group == null) return;
+          final members = await groups!.memberIds(group.id);
+          if (!FramePolicy.isMember(
+            convId: convId,
+            senderId: senderId,
+            directContactId: null,
+            groupOwnerId: group.ownerId,
+            groupMemberIds: members,
+          )) {
+            return;
+          }
+          groupOwnerId = group.ownerId;
+        } else if (!await _isConversationMember(convId, senderId)) {
+          return;
         }
+        final target = await chat.messageById(msgId);
+        if (!FramePolicy.canDelete(
+          senderId: senderId,
+          target: target,
+          convId: convId,
+          isGroup: isGroup,
+          groupOwnerId: groupOwnerId,
+        )) {
+          return;
+        }
+        if (await chat.hasSeenFrame(convId, senderId, 'msg_delete', counter)) {
+          return;
+        }
+        await chat.deleteMessage(msgId);
+        await chat.markFrameSeen(convId, senderId, 'msg_delete', counter);
+        _deletions.add(convId);
         return;
       }
 
       if (kind == 'chat_settings') {
         final convId = env['conv'] as String?;
-        if (convId == null) return;
+        final counter = env['counter'] as int?;
+        if (convId == null || counter == null) return;
+        final isGroup = FramePolicy.isGroupConversation(convId);
+        if (isGroup) {
+          final group = await _groupForConversation(convId);
+          if (group == null) return;
+          final members = await groups!.memberIds(group.id);
+          final member = FramePolicy.isMember(
+            convId: convId,
+            senderId: senderId,
+            directContactId: null,
+            groupOwnerId: group.ownerId,
+            groupMemberIds: members,
+          );
+          if (!FramePolicy.canChangeSettings(
+            senderId: senderId,
+            isGroup: true,
+            groupOwnerId: group.ownerId,
+            settingsLocked: group.settingsLocked,
+            isMember: member,
+          )) {
+            return;
+          }
+        } else if (!await _isConversationMember(convId, senderId)) {
+          return;
+        }
+        if (await chat.hasSeenFrame(
+            convId, senderId, 'chat_settings', counter)) {
+          return;
+        }
         await chat.updateConversationSettings(
           convId,
           restrictSaving: env['restrict_saving'] == 1,
           ttlSeconds: (env['ttl'] as int?) ?? 0,
         );
+        await chat.markFrameSeen(convId, senderId, 'chat_settings', counter);
+        _settingsChanged.add(convId);
+        return;
+      }
+
+      if (kind == 'group_lock') {
+        final convId = env['conv'] as String?;
+        final counter = env['counter'] as int?;
+        if (convId == null || counter == null) return;
+        final group = await _groupForConversation(convId);
+        if (group == null || senderId != group.ownerId) return;
+        if (await chat.hasSeenFrame(convId, senderId, 'group_lock', counter)) {
+          return;
+        }
+        await groups!.setSettingsLocked(group.id, env['locked'] == 1);
+        await chat.markFrameSeen(convId, senderId, 'group_lock', counter);
         _settingsChanged.add(convId);
         return;
       }
 
       if (kind == 'group_key') {
+        final convId = env['conv'] as String?;
+        final counter = env['counter'] as int?;
+        final group =
+            convId == null ? null : await _groupForConversation(convId);
+        if (group == null || senderId != group.ownerId) return;
+        if (counter != null &&
+            await chat.hasSeenFrame(convId!, senderId, 'group_key', counter)) {
+          return;
+        }
         await _handleGroupKey(env);
+        if (counter != null && convId != null) {
+          await chat.markFrameSeen(convId, senderId, 'group_key', counter);
+        }
         return;
       }
 
-      final convId = env['conv'] as String;
-      final counter = env['counter'] as int;
-      final senderId = env['from'] as String;
+      final convId = env['conv'] as String?;
+      final counter = env['counter'] as int?;
+      final msgId = env['id'] as String?;
+      if (convId == null || counter == null || msgId == null) return;
 
+      if (!await _isConversationMember(convId, senderId)) return;
       if (await chat.isReplay(convId, counter, senderId: senderId)) return;
 
       final ck = await keys.loadConversationKey(convId);
@@ -217,55 +335,63 @@ class SessionService {
         keyB64: ck.aesKeyBase64,
       );
 
-      Contact? senderContact = activeContact;
-      if (senderContact == null || senderContact.id != senderId) {
-        try {
-          senderContact = await contacts.get(senderId);
-        } catch (_) {
-          senderContact = null;
-        }
-      }
-      if (env['sig'] != null && senderContact != null) {
-        final payload = Uint8List.fromList(
-            utf8.encode('$convId|$counter|${env['c']}'));
-        final ok = await keys.verify(
-          publicKeyB64: senderContact.ed25519PublicKey,
-          message: payload,
-          signatureB64: env['sig'] as String,
-        );
-        if (!ok) return;
-      }
-
       final createdAt = DateTime.fromMillisecondsSinceEpoch(env['ts'] as int);
       final payload = _decodeTextPayload(plain);
       final expireSeconds = (payload['expire'] as int?) ?? 0;
-      final msgId = env['id'] as String;
       if (payload['edit_of'] != null) {
+        final target = await chat.messageById(msgId);
+        if (!FramePolicy.canEdit(
+          senderId: senderId,
+          target: target,
+          convId: convId,
+        )) {
+          return;
+        }
+        if (await chat.hasSeenFrame(convId, senderId, 'update', counter)) {
+          return;
+        }
         await chat.editMessage(
           msgId,
           payload['text'] as String? ?? '',
           createdAt,
         );
+        await chat.markFrameSeen(convId, senderId, 'update', counter);
         _messageUpdates.add(convId);
         return;
       }
       if (payload['reaction_of'] != null) {
+        final target = await chat.messageById(msgId);
+        if (!FramePolicy.canReactOrPin(target: target, convId: convId)) {
+          return;
+        }
+        if (await chat.hasSeenFrame(convId, senderId, 'update', counter)) {
+          return;
+        }
         await chat.setReaction(
           msgId,
           payload['emoji'] as String? ?? '',
           senderId,
           remove: payload['remove'] == true,
         );
+        await chat.markFrameSeen(convId, senderId, 'update', counter);
         _messageUpdates.add(convId);
         return;
       }
       if (payload['pin_of'] != null) {
+        final target = await chat.messageById(msgId);
+        if (!FramePolicy.canReactOrPin(target: target, convId: convId)) {
+          return;
+        }
+        if (await chat.hasSeenFrame(convId, senderId, 'update', counter)) {
+          return;
+        }
         await chat.setMessagePinned(msgId, payload['pinned'] == true);
+        await chat.markFrameSeen(convId, senderId, 'update', counter);
         _messageUpdates.add(convId);
         return;
       }
       final msg = Message(
-        id: env['id'] as String,
+        id: msgId,
         conversationId: convId,
         senderId: senderId,
         recipientId: env['to'] as String,
@@ -286,20 +412,79 @@ class SessionService {
     } catch (_) {}
   }
 
+  Future<Group?> _groupForConversation(String convId) async {
+    if (groups == null || !convId.startsWith('group_')) return null;
+    return groups!.getGroup(convId.substring('group_'.length));
+  }
+
+  Future<bool> _isConversationMember(String convId, String senderId) async {
+    if (convId.startsWith('group_')) {
+      final group = await _groupForConversation(convId);
+      if (group == null) return false;
+      final members = await groups!.memberIds(group.id);
+      return FramePolicy.isMember(
+        convId: convId,
+        senderId: senderId,
+        directContactId: null,
+        groupOwnerId: group.ownerId,
+        groupMemberIds: members,
+      );
+    }
+    final conv = await chat.getConversation(convId);
+    final directContactId = conv?.contactId ??
+        (convId.startsWith('conv_') ? convId.substring('conv_'.length) : null);
+    return FramePolicy.isMember(
+      convId: convId,
+      senderId: senderId,
+      directContactId: directContactId,
+      groupOwnerId: null,
+      groupMemberIds: const [],
+    );
+  }
+
+  Future<String> _signFrame({
+    required String kind,
+    required String id,
+    required String conv,
+    required String from,
+    required String to,
+    required int counter,
+    String? ciphertext,
+  }) async {
+    final payload = Uint8List.fromList(
+      utf8.encode(FrameVerifier.signaturePayload(
+        kind: kind,
+        id: id,
+        conv: conv,
+        from: from,
+        to: to,
+        counter: counter,
+        ciphertext: ciphertext,
+      )),
+    );
+    return keys.sign(payload);
+  }
+
+  Future<String> _conversationTo(String conversationId) async {
+    if (conversationId.startsWith('group_')) {
+      return conversationId.substring('group_'.length);
+    }
+    if (activeConversationId == conversationId && activeContact != null) {
+      return activeContact!.id;
+    }
+    final conv = await chat.getConversation(conversationId);
+    return conv?.contactId ??
+        (conversationId.startsWith('conv_')
+            ? conversationId.substring('conv_'.length)
+            : '');
+  }
+
   Future<void> _handleGroupKey(Map<String, dynamic> env) async {
     try {
       final convId = env['conv'] as String;
       final senderId = env['from'] as String;
       final sender = await contacts.get(senderId);
       if (sender == null) return;
-      final sigPayload = Uint8List.fromList(
-          utf8.encode('group_key|$convId|${env['gk']}'));
-      final ok = await keys.verify(
-        publicKeyB64: sender.ed25519PublicKey,
-        message: sigPayload,
-        signatureB64: env['sig'] as String,
-      );
-      if (!ok) return;
       final groupId =
           convId.startsWith('group_') ? convId.substring(6) : convId;
       final wrapKey = await _groupWrapKey(groupId, sender);
@@ -344,14 +529,24 @@ class SessionService {
           plaintext: ck.aesKeyBase64,
           keyB64: wrapKey,
         );
-        final sigPayload = Uint8List.fromList(
-            utf8.encode('group_key|$conversationId|${enc.cipherB64}'));
-        final sig = await keys.sign(sigPayload);
+        final id = _uuid.v4();
+        final counter = DateTime.now().microsecondsSinceEpoch;
+        final sig = await _signFrame(
+          kind: 'group_key',
+          id: id,
+          conv: conversationId,
+          from: self!.id,
+          to: m.id,
+          counter: counter,
+        );
         pm.sendText(jsonEncode({
           'kind': 'group_key',
+          'sigv': FrameVerifier.sigVersion,
+          'id': id,
           'conv': conversationId,
           'from': self!.id,
           'to': m.id,
+          'counter': counter,
           'gk': enc.cipherB64,
           'n': enc.nonceB64,
           'm': enc.macB64,
@@ -425,15 +620,24 @@ class SessionService {
     );
     final enc = await crypto.aesEncrypt(
         plaintext: plainPayload, keyB64: ck.aesKeyBase64);
-    final sigPayload = Uint8List.fromList(
-        utf8.encode('$conversationId|$counter|${enc.cipherB64}'));
-    final sig = await keys.sign(sigPayload);
+    final to = activeContact!.id;
+    final sig = await _signFrame(
+      kind: 'msg',
+      id: id,
+      conv: conversationId,
+      from: self!.id,
+      to: to,
+      counter: counter,
+      ciphertext: enc.cipherB64,
+    );
     final env = {
-      'v': 1,
+      'v': 2,
+      'kind': 'msg',
+      'sigv': FrameVerifier.sigVersion,
       'id': id,
       'conv': conversationId,
       'from': self!.id,
-      'to': activeContact!.id,
+      'to': to,
       'type': MessageType.text.name,
       'ts': createdAt.millisecondsSinceEpoch,
       'counter': counter,
@@ -493,15 +697,27 @@ class SessionService {
     if (chunks.isEmpty) chunks.add('');
     final id = _uuid.v4();
     final createdAt = DateTime.now();
+    final counter = DateTime.now().microsecondsSinceEpoch;
+    final to = activeContact!.id;
     final resolvedType = type == MessageType.file
         ? _inferType(name, null)
         : type;
+    final startSig = await _signFrame(
+      kind: 'file_start',
+      id: id,
+      conv: conversationId,
+      from: self!.id,
+      to: to,
+      counter: counter,
+    );
     peer!.sendText(jsonEncode({
       'kind': 'file_start',
+      'sigv': FrameVerifier.sigVersion,
       'id': id,
       'conv': conversationId,
       'from': self!.id,
-      'to': activeContact!.id,
+      'to': to,
+      'counter': counter,
       'name': name,
       'size': bytes.length,
       'total': chunks.length,
@@ -511,13 +727,29 @@ class SessionService {
       'reply_to': replyToId,
       'forwarded_from': forwardedFrom,
       'expire': expireSeconds,
+      'sig': startSig,
     }));
     for (var i = 0; i < chunks.length; i++) {
+      final chunkCounter = counter + i;
+      final chunkSig = await _signFrame(
+        kind: 'file_chunk',
+        id: id,
+        conv: conversationId,
+        from: self!.id,
+        to: to,
+        counter: chunkCounter,
+      );
       peer!.sendText(jsonEncode({
         'kind': 'file_chunk',
+        'sigv': FrameVerifier.sigVersion,
         'id': id,
+        'conv': conversationId,
+        'from': self!.id,
+        'to': to,
+        'counter': chunkCounter,
         'idx': i,
         'data': chunks[i],
+        'sig': chunkSig,
       }));
     }
     final msg = Message(
@@ -554,7 +786,7 @@ class SessionService {
     groupPeerConversations[contact.id] = conversationId;
     final pm = PeerConnectionManager(
       config: const IceConfig(),
-      onMessage: _handleWireMessage,
+      onMessage: (raw) => handleWireMessage(raw, contact.id),
       onStateChange: (s) {
         if (s == P2PState.connectedDirect || s == P2PState.connectedRelay) {
           unawaited(_flushPending('g:${contact.id}', groupPeers[contact.id]));
@@ -648,11 +880,19 @@ class SessionService {
     );
     final enc =
         await crypto.aesEncrypt(plaintext: payload, keyB64: ck.aesKeyBase64);
-    final sigPayload = Uint8List.fromList(
-        utf8.encode('$conversationId|$counter|${enc.cipherB64}'));
-    final sig = await keys.sign(sigPayload);
+    final sig = await _signFrame(
+      kind: 'msg',
+      id: id,
+      conv: conversationId,
+      from: self!.id,
+      to: groupId,
+      counter: counter,
+      ciphertext: enc.cipherB64,
+    );
     final env = {
-      'v': 1,
+      'v': 2,
+      'kind': 'msg',
+      'sigv': FrameVerifier.sigVersion,
       'id': id,
       'conv': conversationId,
       'from': self!.id,
@@ -724,15 +964,26 @@ class SessionService {
     if (chunks.isEmpty) chunks.add('');
     final id = _uuid.v4();
     final createdAt = DateTime.now();
+    final counter = DateTime.now().microsecondsSinceEpoch;
     final resolvedType = type == MessageType.file
         ? _inferType(name, null)
         : type;
+    final startSig = await _signFrame(
+      kind: 'file_start',
+      id: id,
+      conv: conversationId,
+      from: self!.id,
+      to: groupId,
+      counter: counter,
+    );
     final startEnv = jsonEncode({
       'kind': 'file_start',
+      'sigv': FrameVerifier.sigVersion,
       'id': id,
       'conv': conversationId,
       'from': self!.id,
       'to': groupId,
+      'counter': counter,
       'name': name,
       'size': bytes.length,
       'total': chunks.length,
@@ -742,19 +993,39 @@ class SessionService {
       'reply_to': replyToId,
       'forwarded_from': forwardedFrom,
       'expire': expireSeconds,
+      'sig': startSig,
     });
+    final chunkFrames = <String>[];
+    for (var i = 0; i < chunks.length; i++) {
+      final chunkCounter = counter + i;
+      final chunkSig = await _signFrame(
+        kind: 'file_chunk',
+        id: id,
+        conv: conversationId,
+        from: self!.id,
+        to: groupId,
+        counter: chunkCounter,
+      );
+      chunkFrames.add(jsonEncode({
+        'kind': 'file_chunk',
+        'sigv': FrameVerifier.sigVersion,
+        'id': id,
+        'conv': conversationId,
+        'from': self!.id,
+        'to': groupId,
+        'counter': chunkCounter,
+        'idx': i,
+        'data': chunks[i],
+        'sig': chunkSig,
+      }));
+    }
     for (final cid in memberContactIds) {
       final pm = groupPeers[cid];
       if (pm != null) {
         try {
           pm.sendText(startEnv);
-          for (var i = 0; i < chunks.length; i++) {
-            pm.sendText(jsonEncode({
-              'kind': 'file_chunk',
-              'id': id,
-              'idx': i,
-              'data': chunks[i],
-            }));
+          for (final frame in chunkFrames) {
+            pm.sendText(frame);
           }
         } catch (_) {}
       }
@@ -842,11 +1113,19 @@ class SessionService {
       plaintext: payload,
       keyB64: ck.aesKeyBase64,
     );
-    final sigPayload = Uint8List.fromList(
-        utf8.encode('$conversationId|$counter|${enc.cipherB64}'));
-    final sig = await keys.sign(sigPayload);
+    final sig = await _signFrame(
+      kind: 'msg',
+      id: messageId,
+      conv: conversationId,
+      from: self!.id,
+      to: msg.recipientId,
+      counter: counter,
+      ciphertext: enc.cipherB64,
+    );
     final env = {
-      'v': 1,
+      'v': 2,
+      'kind': 'msg',
+      'sigv': FrameVerifier.sigVersion,
       'id': messageId,
       'conv': conversationId,
       'from': self!.id,
@@ -866,11 +1145,25 @@ class SessionService {
   Future<void> deleteMessageEverywhere(
       String conversationId, String messageId) async {
     if (self == null) return;
+    final to = await _conversationTo(conversationId);
+    final counter = DateTime.now().microsecondsSinceEpoch;
+    final sig = await _signFrame(
+      kind: 'msg_delete',
+      id: messageId,
+      conv: conversationId,
+      from: self!.id,
+      to: to,
+      counter: counter,
+    );
     final wire = jsonEncode({
       'kind': 'msg_delete',
-      'conv': conversationId,
+      'sigv': FrameVerifier.sigVersion,
       'id': messageId,
+      'conv': conversationId,
       'from': self!.id,
+      'to': to,
+      'counter': counter,
+      'sig': sig,
     });
     _broadcast(conversationId, wire);
   }
@@ -882,12 +1175,59 @@ class SessionService {
     required int ttlSeconds,
   }) async {
     if (self == null) return;
+    final to = await _conversationTo(conversationId);
+    final id = _uuid.v4();
+    final counter = DateTime.now().microsecondsSinceEpoch;
+    final sig = await _signFrame(
+      kind: 'chat_settings',
+      id: id,
+      conv: conversationId,
+      from: self!.id,
+      to: to,
+      counter: counter,
+    );
     final wire = jsonEncode({
       'kind': 'chat_settings',
+      'sigv': FrameVerifier.sigVersion,
+      'id': id,
       'conv': conversationId,
       'from': self!.id,
+      'to': to,
+      'counter': counter,
       'restrict_saving': restrictSaving ? 1 : 0,
       'ttl': ttlSeconds,
+      'sig': sig,
+    });
+    _broadcast(conversationId, wire);
+  }
+
+  /// Owner locks or unlocks who may change group chat settings.
+  Future<void> sendGroupSettingsLock({
+    required String conversationId,
+    required String groupId,
+    required bool locked,
+  }) async {
+    if (self == null) return;
+    final id = _uuid.v4();
+    final counter = DateTime.now().microsecondsSinceEpoch;
+    final sig = await _signFrame(
+      kind: 'group_lock',
+      id: id,
+      conv: conversationId,
+      from: self!.id,
+      to: groupId,
+      counter: counter,
+    );
+    final wire = jsonEncode({
+      'kind': 'group_lock',
+      'sigv': FrameVerifier.sigVersion,
+      'id': id,
+      'conv': conversationId,
+      'from': self!.id,
+      'to': groupId,
+      'counter': counter,
+      'locked': locked ? 1 : 0,
+      'sig': sig,
     });
     _broadcast(conversationId, wire);
   }
@@ -917,24 +1257,14 @@ class SessionService {
   }
 
   /// Re-sends locally queued frames after a peer reconnects, then removes them.
-  Future<void> _flushPending(String target, PeerConnectionManager? pm) async {
-    if (pm == null || !pm.isOpen) return;
-    if (!_flushingPending.add(target)) return;
-    try {
-      final rows = await chat.pendingUpdatesFor(target);
-      for (final row in rows) {
-        if (!pm.isOpen) break;
-        final wire = row['wire'] as String?;
-        final id = row['id'] as int?;
-        if (wire == null || id == null) continue;
-        try {
-          pm.sendText(wire);
-          await chat.deletePendingUpdate(id);
-        } catch (_) {}
-      }
-    } finally {
-      _flushingPending.remove(target);
-    }
+  Future<void> _flushPending(String target, PeerConnectionManager? pm) {
+    return flushPendingUpdates(
+      target: target,
+      isOpen: () => pm?.isOpen ?? false,
+      send: (wire) => pm!.sendText(wire),
+      chat: chat,
+      flushing: _flushingPending,
+    );
   }
 
   String _encodeTextPayload(
