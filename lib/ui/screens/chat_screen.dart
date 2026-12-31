@@ -18,6 +18,7 @@ import '../../services/session_service.dart';
 import '../../theme.dart';
 import '../../webrtc/peer_connection_manager.dart';
 import '../widgets/forward_target.dart';
+import '../widgets/message_actions.dart';
 import '../widgets/message_bubble.dart';
 import '../widgets/message_list.dart';
 
@@ -53,6 +54,7 @@ class _ChatScreenState extends State<ChatScreen> {
   StreamSubscription<Message>? _incomingSub;
   StreamSubscription<String>? _deletionSub;
   StreamSubscription<String>? _settingSub;
+  StreamSubscription<String>? _updateSub;
   late ChatService _chat;
   ScreenshotGuard? _guard;
 
@@ -87,6 +89,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _incomingSub?.cancel();
     _deletionSub?.cancel();
     _settingSub?.cancel();
+    _updateSub?.cancel();
     if (_locked) _guard?.popLock();
     _input.removeListener(_onInputChanged);
     _input.dispose();
@@ -163,6 +166,11 @@ class _ChatScreenState extends State<ChatScreen> {
         _restrictSaving = conv.restrictSaving;
       });
       await _syncLock();
+    });
+    _updateSub = session.messageUpdates.listen((convId) async {
+      if (convId != conversationId || !mounted) return;
+      final msgs = await _chat.messagesFor(conversationId);
+      if (mounted) setState(() => _msgs = msgs);
     });
   }
 
@@ -339,6 +347,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> _showMessageMenu(Message m) async {
     final isMe = m.senderId == context.read<SessionService>().self?.id;
+    final l10n = AppLocalizations.of(context);
     await showModalBottomSheet<void>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -351,6 +360,31 @@ class _ChatScreenState extends State<ChatScreen> {
               onTap: () {
                 Navigator.pop(ctx);
                 setState(() => _replyTo = m);
+              },
+            ),
+            if (isMe && m.type == MessageType.text)
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: Text(l10n.editMessage),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _editMessage(m);
+                },
+              ),
+            ListTile(
+              leading: const Icon(Icons.add_reaction_outlined),
+              title: Text(l10n.react),
+              onTap: () {
+                Navigator.pop(ctx);
+                _reactTo(m);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.push_pin_outlined),
+              title: Text(m.isPinned ? l10n.unpinMessage : l10n.pinMessage),
+              onTap: () {
+                Navigator.pop(ctx);
+                _togglePinMessage(m);
               },
             ),
             ListTile(
@@ -387,6 +421,54 @@ class _ChatScreenState extends State<ChatScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _editMessage(Message m) async {
+    final text = await showEditMessageDialog(context, m);
+    if (text == null || !mounted) return;
+    final session = context.read<SessionService>();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await session.sendEditText(
+        conversationId: conversationId,
+        messageId: m.id,
+        text: text,
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Lỗi: $e')));
+    }
+    final msgs = await _chat.messagesFor(conversationId);
+    if (mounted) setState(() => _msgs = msgs);
+  }
+
+  Future<void> _reactTo(Message m) async {
+    final session = context.read<SessionService>();
+    final selfId = session.self?.id;
+    await showReactionPicker(context, m, selfId, (emoji, remove) async {
+      try {
+        await session.sendReaction(
+          conversationId: conversationId,
+          messageId: m.id,
+          emoji: emoji,
+          remove: remove,
+        );
+      } catch (_) {}
+      final msgs = await _chat.messagesFor(conversationId);
+      if (mounted) setState(() => _msgs = msgs);
+    });
+  }
+
+  Future<void> _togglePinMessage(Message m) async {
+    final session = context.read<SessionService>();
+    try {
+      await session.sendPinMessage(
+        conversationId: conversationId,
+        messageId: m.id,
+        pinned: !m.isPinned,
+      );
+    } catch (_) {}
+    final msgs = await _chat.messagesFor(conversationId);
+    if (mounted) setState(() => _msgs = msgs);
   }
 
   Future<void> _deleteMessage(Message m, {required bool forAll}) async {
@@ -693,6 +775,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 ],
               ),
             ),
+          _pinnedBanner(),
           Expanded(
             child: MessageListView(
               messages: _msgs,
@@ -702,6 +785,36 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           ),
           _inputBar(),
+        ],
+      ),
+    );
+  }
+
+  Widget _pinnedBanner() {
+    Message? pinned;
+    for (final m in _msgs) {
+      if (m.isPinned) pinned = m;
+    }
+    if (pinned == null) return const SizedBox.shrink();
+    return Container(
+      width: double.infinity,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Row(
+        children: [
+          const Icon(Icons.push_pin, size: 14),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              '${AppLocalizations.of(context).pinnedMessage}: ${messagePreview(pinned)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                color: ShadowTheme.mutedOf(context),
+              ),
+            ),
+          ),
         ],
       ),
     );
