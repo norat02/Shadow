@@ -243,6 +243,36 @@ class ChatService {
     return (m == null ? 0 : (m as int)) + 1;
   }
 
+  /// Stores an encrypted, signed frame until its peer is connected again.
+  Future<void> queuePendingUpdate(String target, String wire) async {
+    final d = await db.db;
+    await d.insert('pending_updates', {
+      'target': target,
+      'wire': wire,
+      'created_at': DateTime.now().millisecondsSinceEpoch,
+    });
+    await d.rawDelete(
+      'DELETE FROM pending_updates WHERE target = ? AND id NOT IN '
+      '(SELECT id FROM pending_updates WHERE target = ? ORDER BY id DESC LIMIT 200)',
+      [target, target],
+    );
+  }
+
+  Future<List<Map<String, Object?>>> pendingUpdatesFor(String target) async {
+    final d = await db.db;
+    return d.query(
+      'pending_updates',
+      where: 'target = ?',
+      whereArgs: [target],
+      orderBy: 'id ASC',
+    );
+  }
+
+  Future<void> deletePendingUpdate(int id) async {
+    final d = await db.db;
+    await d.delete('pending_updates', where: 'id = ?', whereArgs: [id]);
+  }
+
   Future<bool> isReplay(String conversationId, int counter,
       {String? senderId}) async {
     final d = await db.db;
