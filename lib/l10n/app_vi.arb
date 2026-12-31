@@ -53,5 +53,26 @@
   "keyInfo": "Mỗi cuộc trò chuyện có khóa AES-256 riêng. Xoay khóa tạo khóa mới (tăng generation). Thu hồi đánh dấu khóa cũ.",
 
   "androidKeystoreNote": "Tạo danh tính mới. Khóa được lưu trong Android Keystore.",
-  "language": "Ngôn ngữ"
+  "language": "Ngôn ngữ",
+
+  "menu": "Menu",
+  "profile": "Hồ sơ",
+  "myQr": "QR của tôi",
+  "scanQr": "Quét QR",
+  "newGroup": "Nhóm mới",
+  "newChat": "Cuộc trò chuyện mới",
+  "bots": "Bot",
+  "settings": "Cài đặt",
+  "groupLabel": "Nhóm",
+  "search": "Tìm kiếm",
+  "searchHint": "Tìm cuộc trò chuyện và tin nhắn",
+  "searchChats": "Cuộc trò chuyện",
+  "searchMessages": "Tin nhắn",
+  "noResults": "Không có kết quả",
+  "selectChat": "Chọn cuộc trò chuyện để nhắn tin",
+  "today": "Hôm nay",
+  "yesterday": "Hôm qua",
+  "emoji": "Emoji",
+  "youPrefix": "Bạn: {text}",
+  "@youPrefix": {"placeholders": {"text": {"type": "String"}}}
 }

@@ -53,5 +53,26 @@
   "keyInfo": "Each conversation has its own AES-256 key. Rotate creates a new key (increases generation). Revoke marks the old key.",
 
   "androidKeystoreNote": "Create a new identity. Keys are stored in Android Keystore.",
-  "language": "Language"
+  "language": "Language",
+
+  "menu": "Menu",
+  "profile": "Profile",
+  "myQr": "My QR",
+  "scanQr": "Scan QR",
+  "newGroup": "New group",
+  "newChat": "New chat",
+  "bots": "Bots",
+  "settings": "Settings",
+  "groupLabel": "Group",
+  "search": "Search",
+  "searchHint": "Search chats and messages",
+  "searchChats": "Chats",
+  "searchMessages": "Messages",
+  "noResults": "No results",
+  "selectChat": "Select a chat to start messaging",
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "emoji": "Emoji",
+  "youPrefix": "You: {text}",
+  "@youPrefix": {"placeholders": {"text": {"type": "String"}}}
 }

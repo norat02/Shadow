@@ -53,5 +53,26 @@
   "keyInfo": "每个会话都有独立的 AES-256 密钥。轮换会创建新密钥（增加 generation）。吊销会标记旧密钥。",
 
   "androidKeystoreNote": "创建新身份。密钥存储在 Android Keystore 中。",
-  "language": "语言"
+  "language": "语言",
+
+  "menu": "菜单",
+  "profile": "个人资料",
+  "myQr": "我的二维码",
+  "scanQr": "扫描二维码",
+  "newGroup": "新群组",
+  "newChat": "新聊天",
+  "bots": "机器人",
+  "settings": "设置",
+  "groupLabel": "群组",
+  "search": "搜索",
+  "searchHint": "搜索聊天和消息",
+  "searchChats": "聊天",
+  "searchMessages": "消息",
+  "noResults": "没有结果",
+  "selectChat": "选择聊天开始发消息",
+  "today": "今天",
+  "yesterday": "昨天",
+  "emoji": "表情",
+  "youPrefix": "你：{text}",
+  "@youPrefix": {"placeholders": {"text": {"type": "String"}}}
 }
