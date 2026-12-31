@@ -1,1 +1,61 @@
-aW1wb3J0ICdkYXJ0OmNvbnZlcnQnOwppbXBvcnQgJ2RhcnQ6aW8nOwoKaW1wb3J0ICdwYWNrYWdlOmNyeXB0b2dyYXBoeS9jcnlwdG9ncmFwaHkuZGFydCc7CmltcG9ydCAncGFja2FnZTpwYXRoX3Byb3ZpZGVyL3BhdGhfcHJvdmlkZXIuZGFydCc7CgppbXBvcnQgJy4uL2NyeXB0by9jcnlwdG9fc2VydmljZS5kYXJ0JzsKCmNsYXNzIEJhY2t1cFNlcnZpY2UgewogIGZpbmFsIENyeXB0b1NlcnZpY2UgY3J5cHRvOwogIEJhY2t1cFNlcnZpY2UodGhpcy5jcnlwdG8pOwoKICBGdXR1cmU8U3RyaW5nPiBfZGVyaXZlS2V5KFN0cmluZyBwYXNzcGhyYXNlLCBMaXN0PGludD4/IHNhbHQpIGFzeW5jIHsKICAgIGlmIChzYWx0ID09IG51bGwpIHsKICAgICAgLy8gTGVnYWN5IHdlYWsgZGVyaXZhdGlvbiBrZXB0IGZvciBvbGQgYmFja3Vwcy4KICAgICAgZmluYWwga2V5Qnl0ZXMgPSBMaXN0PGludD4uZmlsbGVkKDMyLCAwKTsKICAgICAgZmluYWwgcCA9IHV0ZjguZW5jb2RlKHBhc3NwaHJhc2UpOwogICAgICBmb3IgKHZhciBpID0gMDsgaSA8IGtleUJ5dGVzLmxlbmd0aDsgaSsrKSB7CiAgICAgICAga2V5Qnl0ZXNbaV0gPSBwW2kgJSBwLmxlbmd0aF0gXiAoaSAqIDMxKTsKICAgICAgfQogICAgICByZXR1cm4gYmFzZTY0RW5jb2RlKGtleUJ5dGVzKTsKICAgIH0KICAgIGZpbmFsIHBia2RmMiA9IFBia2RmMi5obWFjU2hhMjU2KGl0ZXJhdGlvbnM6IDEwMDAwLCBiaXRzOiAyNTYpOwogICAgZmluYWwgc2VjcmV0S2V5ID0gYXdhaXQgcGJrZGYyLmRlcml2ZUtleUZyb21QYXNzd29yZCgKICAgICAgcGFzc3dvcmQ6IHBhc3NwaHJhc2UsCiAgICAgIG5vbmNlOiBzYWx0LAogICAgKTsKICAgIGZpbmFsIGJ5dGVzID0gYXdhaXQgc2VjcmV0S2V5LmV4dHJhY3RCeXRlcygpOwogICAgcmV0dXJuIGJhc2U2NEVuY29kZShieXRlcyk7CiAgfQoKICBGdXR1cmU8U3RyaW5nPiBleHBvcnRFbmNyeXB0ZWQoU3RyaW5nIGRhdGEsIFN0cmluZyBwYXNzcGhyYXNlKSBhc3luYyB7CiAgICBmaW5hbCBzYWx0ID0gY3J5cHRvLnJhbmRvbUJ5dGVzKDE2KTsKICAgIGZpbmFsIGtleUI2NCA9IGF3YWl0IF9kZXJpdmVLZXkocGFzc3BocmFzZSwgc2FsdCk7CiAgICBmaW5hbCBlbmMgPSBhd2FpdCBjcnlwdG8uYWVzRW5jcnlwdChwbGFpbnRleHQ6IGRhdGEsIGtleUI2NDoga2V5QjY0KTsKICAgIGZpbmFsIGJ1bmRsZSA9IGpzb25FbmNvZGUoewogICAgICAnYyc6IGVuYy5jaXBoZXJCNjQsCiAgICAgICduJzogZW5jLm5vbmNlQjY0LAogICAgICAnbSc6IGVuYy5tYWNCNjQsCiAgICAgICdzJzogYmFzZTY0RW5jb2RlKHNhbHQpLAogICAgfSk7CiAgICBmaW5hbCBkaXIgPSBhd2FpdCBnZXRBcHBsaWNhdGlvbkRvY3VtZW50c0RpcmVjdG9yeSgpOwogICAgZmluYWwgZmlsZSA9IEZpbGUoJyR7ZGlyLnBhdGh9L3NoYWRvd2NoYXRfYmFja3VwLnNjYmFja3VwJyk7CiAgICBhd2FpdCBmaWxlLndyaXRlQXNTdHJpbmcoYnVuZGxlKTsKICAgIHJldHVybiBmaWxlLnBhdGg7CiAgfQoKICBGdXR1cmU8U3RyaW5nPiBpbXBvcnRFbmNyeXB0ZWQoU3RyaW5nIHBhdGgsIFN0cmluZyBwYXNzcGhyYXNlKSBhc3luYyB7CiAgICBmaW5hbCBmaWxlID0gRmlsZShwYXRoKTsKICAgIGZpbmFsIGJ1bmRsZSA9IGpzb25EZWNvZGUoYXdhaXQgZmlsZS5yZWFkQXNTdHJpbmcoKSkgYXMgTWFwPFN0cmluZywgZHluYW1pYz47CiAgICBmaW5hbCBzYWx0QjY0ID0gYnVuZGxlWydzJ10gYXMgU3RyaW5nPzsKICAgIGZpbmFsIHNhbHQgPSBzYWx0QjY0ID09IG51bGwgPyBudWxsIDogYmFzZTY0RGVjb2RlKHNhbHRCNjQpOwogICAgZmluYWwga2V5QjY0ID0gYXdhaXQgX2Rlcml2ZUtleShwYXNzcGhyYXNlLCBzYWx0KTsKICAgIHJldHVybiBjcnlwdG8uYWVzRGVjcnlwdCgKICAgICAgY2lwaGVyQjY0OiBidW5kbGVbJ2MnXSBhcyBTdHJpbmcsCiAgICAgIG5vbmNlQjY0OiBidW5kbGVbJ24nXSBhcyBTdHJpbmcsCiAgICAgIG1hY0I2NDogYnVuZGxlWydtJ10gYXMgU3RyaW5nLAogICAgICBrZXlCNjQ6IGtleUI2NCwKICAgICk7CiAgfQp9
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:cryptography/cryptography.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../crypto/crypto_service.dart';
+
+class BackupService {
+  final CryptoService crypto;
+  BackupService(this.crypto);
+
+  Future<String> _deriveKey(String passphrase, List<int>? salt) async {
+    if (salt == null) {
+      // Legacy weak derivation kept for old backups.
+      final keyBytes = List<int>.filled(32, 0);
+      final p = utf8.encode(passphrase);
+      for (var i = 0; i < keyBytes.length; i++) {
+        keyBytes[i] = p[i % p.length] ^ (i * 31);
+      }
+      return base64Encode(keyBytes);
+    }
+    final pbkdf2 = Pbkdf2.hmacSha256(iterations: 10000, bits: 256);
+    final secretKey = await pbkdf2.deriveKeyFromPassword(
+      password: passphrase,
+      nonce: salt,
+    );
+    final bytes = await secretKey.extractBytes();
+    return base64Encode(bytes);
+  }
+
+  Future<String> exportEncrypted(String data, String passphrase) async {
+    final salt = crypto.randomBytes(16);
+    final keyB64 = await _deriveKey(passphrase, salt);
+    final enc = await crypto.aesEncrypt(plaintext: data, keyB64: keyB64);
+    final bundle = jsonEncode({
+      'c': enc.cipherB64,
+      'n': enc.nonceB64,
+      'm': enc.macB64,
+      's': base64Encode(salt),
+    });
+    final dir = await getApplicationDocumentsDirectory();
+    final file = File('${dir.path}/shadowchat_backup.scbackup');
+    await file.writeAsString(bundle);
+    return file.path;
+  }
+
+  Future<String> importEncrypted(String path, String passphrase) async {
+    final file = File(path);
+    final bundle = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+    final saltB64 = bundle['s'] as String?;
+    final salt = saltB64 == null ? null : base64Decode(saltB64);
+    final keyB64 = await _deriveKey(passphrase, salt);
+    return crypto.aesDecrypt(
+      cipherB64: bundle['c'] as String,
+      nonceB64: bundle['n'] as String,
+      macB64: bundle['m'] as String,
+      keyB64: keyB64,
+    );
+  }
+}

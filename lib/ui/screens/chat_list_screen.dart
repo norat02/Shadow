@@ -1,1 +1,284 @@
-aW1wb3J0ICdwYWNrYWdlOmZsdXR0ZXIvbWF0ZXJpYWwuZGFydCc7CmltcG9ydCAncGFja2FnZTpwcm92aWRlci9wcm92aWRlci5kYXJ0JzsKCmltcG9ydCAnLi4vLi4vbDEwbi9hcHBfbG9jYWxpemF0aW9ucy5kYXJ0JzsKaW1wb3J0ICcuLi8uLi9tb2RlbHMvY29udGFjdC5kYXJ0JzsKaW1wb3J0ICcuLi8uLi9tb2RlbHMvY29udmVyc2F0aW9uLmRhcnQnOwppbXBvcnQgJy4uLy4uL21vZGVscy9ncm91cC5kYXJ0JzsKaW1wb3J0ICcuLi8uLi9zZXJ2aWNlcy9jaGF0X3NlcnZpY2UuZGFydCc7CmltcG9ydCAnLi4vLi4vc2VydmljZXMvY29udGFjdF9zZXJ2aWNlLmRhcnQnOwppbXBvcnQgJy4uLy4uL3NlcnZpY2VzL2dyb3VwX3NlcnZpY2UuZGFydCc7CmltcG9ydCAnLi4vLi4vdGhlbWUuZGFydCc7CgpjbGFzcyBDaGF0TGlzdFNjcmVlbiBleHRlbmRzIFN0YXRlZnVsV2lkZ2V0IHsKICBjb25zdCBDaGF0TGlzdFNjcmVlbih7c3VwZXIua2V5fSk7CiAgQG92ZXJyaWRlCiAgU3RhdGU8Q2hhdExpc3RTY3JlZW4+IGNyZWF0ZVN0YXRlKCkgPT4gX0NoYXRMaXN0U2NyZWVuU3RhdGUoKTsKfQoKY2xhc3MgX0NoYXRMaXN0U2NyZWVuU3RhdGUgZXh0ZW5kcyBTdGF0ZTxDaGF0TGlzdFNjcmVlbj4gewogIExpc3Q8Q29udGFjdD4gX2NvbnRhY3RzID0gW107CiAgTGlzdDxHcm91cD4gX2dyb3VwcyA9IFtdOwogIExpc3Q8Q29udmVyc2F0aW9uPiBfY29udmVyc2F0aW9ucyA9IFtdOwoKICBAb3ZlcnJpZGUKICB2b2lkIGluaXRTdGF0ZSgpIHsKICAgIHN1cGVyLmluaXRTdGF0ZSgpOwogICAgX2xvYWQoKTsKICB9CgogIEZ1dHVyZTx2b2lkPiBfbG9hZCgpIGFzeW5jIHsKICAgIGZpbmFsIGNvbnRhY3RTZXJ2aWNlID0gY29udGV4dC5yZWFkPENvbnRhY3RTZXJ2aWNlPigpOwogICAgZmluYWwgZ3JvdXBTZXJ2aWNlID0gY29udGV4dC5yZWFkPEdyb3VwU2VydmljZT4oKTsKICAgIGZpbmFsIGNoYXRTZXJ2aWNlID0gY29udGV4dC5yZWFkPENoYXRTZXJ2aWNlPigpOwogICAgZmluYWwgYyA9IGF3YWl0IGNvbnRhY3RTZXJ2aWNlLmFsbCgpOwogICAgZmluYWwgZyA9IGF3YWl0IGdyb3VwU2VydmljZS5ncm91cHMoKTsKICAgIGZpbmFsIGNvbnZzID0gYXdhaXQgY2hhdFNlcnZpY2UuY29udmVyc2F0aW9ucygpOwogICAgaWYgKCFtb3VudGVkKSByZXR1cm47CiAgICBzZXRTdGF0ZSgoKSB7CiAgICAgIF9jb250YWN0cyA9IGM7CiAgICAgIF9ncm91cHMgPSBnOwogICAgICBfY29udmVyc2F0aW9ucyA9IGNvbnZzOwogICAgfSk7CiAgfQoKICBDb252ZXJzYXRpb24/IF9jb252Rm9yKFN0cmluZyBpZCkgewogICAgZm9yIChmaW5hbCBjIGluIF9jb252ZXJzYXRpb25zKSB7CiAgICAgIGlmIChjLmlkID09IGlkKSByZXR1cm4gYzsKICAgIH0KICAgIHJldHVybiBudWxsOwogIH0KCiAgRnV0dXJlPHZvaWQ+IF9vcGVuQ2hhdChDb250YWN0IGNvbnRhY3QpIGFzeW5jIHsKICAgIGZpbmFsIGNoYXQgPSBjb250ZXh0LnJlYWQ8Q2hhdFNlcnZpY2U+KCk7CiAgICBmaW5hbCBjb252SWQgPSAnY29udl8ke2NvbnRhY3QuaWR9JzsKICAgIGZpbmFsIGV4aXN0aW5nID0gYXdhaXQgY2hhdC5nZXRDb252ZXJzYXRpb24oY29udklkKTsKICAgIGlmIChleGlzdGluZyA9PSBudWxsKSB7CiAgICAgIGF3YWl0IGNoYXQudXBzZXJ0Q29udmVyc2F0aW9uKAogICAgICAgIENvbnZlcnNhdGlvbihpZDogY29udklkLCBjb250YWN0SWQ6IGNvbnRhY3QuaWQpLAogICAgICApOwogICAgfQogICAgaWYgKCFtb3VudGVkKSByZXR1cm47CiAgICBOYXZpZ2F0b3IucHVzaE5hbWVkKGNvbnRleHQsICcvY2hhdCcsIGFyZ3VtZW50czogewogICAgICAnY29udGFjdCc6IGNvbnRhY3QsCiAgICAgICdjb252ZXJzYXRpb25JZCc6IGNvbnZJZCwKICAgIH0pOwogIH0KCiAgRnV0dXJlPHZvaWQ+IF9vcGVuR3JvdXAoR3JvdXAgZ3JvdXApIGFzeW5jIHsKICAgIGZpbmFsIGNvbnZJZCA9ICdncm91cF8ke2dyb3VwLmlkfSc7CiAgICBmaW5hbCBjaGF0ID0gY29udGV4dC5yZWFkPENoYXRTZXJ2aWNlPigpOwogICAgZmluYWwgZXhpc3RpbmcgPSBhd2FpdCBjaGF0LmdldENvbnZlcnNhdGlvbihjb252SWQpOwogICAgaWYgKGV4aXN0aW5nID09IG51bGwpIHsKICAgICAgYXdhaXQgY2hhdC51cHNlcnRDb252ZXJzYXRpb24oCiAgICAgICAgQ29udmVyc2F0aW9uKGlkOiBjb252SWQsIGdyb3VwSWQ6IGdyb3VwLmlkLCBpc0dyb3VwOiB0cnVlKSwKICAgICAgKTsKICAgIH0KICAgIGlmICghbW91bnRlZCkgcmV0dXJuOwogICAgTmF2aWdhdG9yLnB1c2hOYW1lZChjb250ZXh0LCAnL2dyb3VwLWNoYXQnLCBhcmd1bWVudHM6IHsKICAgICAgJ2dyb3VwJzogZ3JvdXAsCiAgICB9KTsKICB9CgogIFN0cmluZyBfdGltZUxhYmVsKERhdGVUaW1lPyBkdCkgewogICAgaWYgKGR0ID09IG51bGwpIHJldHVybiAnJzsKICAgIGZpbmFsIG5vdyA9IERhdGVUaW1lLm5vdygpOwogICAgaWYgKGR0LmRheSA9PSBub3cuZGF5ICYmCiAgICAgICAgZHQubW9udGggPT0gbm93Lm1vbnRoICYmCiAgICAgICAgZHQueWVhciA9PSBub3cueWVhcikgewogICAgICByZXR1cm4gJyR7ZHQuaG91ci50b1N0cmluZygpLnBhZExlZnQoMiwgJzAnKX06JHtkdC5taW51dGUudG9TdHJpbmcoKS5wYWRMZWZ0KDIsICcwJyl9JzsKICAgIH0KICAgIHJldHVybiAnJHtkdC5kYXkudG9TdHJpbmcoKS5wYWRMZWZ0KDIsICcwJyl9LyR7ZHQubW9udGgudG9TdHJpbmcoKS5wYWRMZWZ0KDIsICcwJyl9JzsKICB9CgogIEBvdmVycmlkZQogIFdpZGdldCBidWlsZChCdWlsZENvbnRleHQgY29udGV4dCkgewogICAgcmV0dXJuIFNjYWZmb2xkKAogICAgICBhcHBCYXI6IEFwcEJhcigKICAgICAgICB0aXRsZTogVGV4dChBcHBMb2NhbGl6YXRpb25zLm9mKGNvbnRleHQpLmNoYXRMaXN0VGl0bGUpLAogICAgICAgIGFjdGlvbnM6IFsKICAgICAgICAgIEljb25CdXR0b24oCiAgICAgICAgICAgIGljb246IGNvbnN0IEljb24oSWNvbnMuZ3JvdXBfYWRkX291dGxpbmVkKSwKICAgICAgICAgICAgdG9vbHRpcDogJ05ldyBncm91cCcsCiAgICAgICAgICAgIG9uUHJlc3NlZDogKCkgYXN5bmMgewogICAgICAgICAgICAgIGZpbmFsIGcgPSBhd2FpdCBOYXZpZ2F0b3IucHVzaE5hbWVkKGNvbnRleHQsICcvY3JlYXRlLWdyb3VwJyk7CiAgICAgICAgICAgICAgaWYgKGcgIT0gbnVsbCkgX2xvYWQoKTsKICAgICAgICAgICAgfSwKICAgICAgICAgICksCiAgICAgICAgICBJY29uQnV0dG9uKAogICAgICAgICAgICBpY29uOiBjb25zdCBJY29uKEljb25zLnFyX2NvZGVfMiksCiAgICAgICAgICAgIHRvb2x0aXA6ICdNeSBRUicsCiAgICAgICAgICAgIG9uUHJlc3NlZDogKCkgPT4gTmF2aWdhdG9yLnB1c2hOYW1lZChjb250ZXh0LCAnL3FyLXNob3cnKSwKICAgICAgICAgICksCiAgICAgICAgICBJY29uQnV0dG9uKAogICAgICAgICAgICBpY29uOiBjb25zdCBJY29uKEljb25zLnFyX2NvZGVfc2Nhbm5lciksCiAgICAgICAgICAgIHRvb2x0aXA6ICdTY2FuIFFSJywKICAgICAgICAgICAgb25QcmVzc2VkOiAoKSA9PiBOYXZpZ2F0b3IucHVzaE5hbWVkKGNvbnRleHQsICcvcXItc2NhbicpLAogICAgICAgICAgKSwKICAgICAgICAgIEljb25CdXR0b24oCiAgICAgICAgICAgIGljb246IGNvbnN0IEljb24oSWNvbnMuc2V0dGluZ3Nfb3V0bGluZWQpLAogICAgICAgICAgICB0b29sdGlwOiAnU2V0dGluZ3MnLAogICAgICAgICAgICBvblByZXNzZWQ6ICgpID0+IE5hdmlnYXRvci5wdXNoTmFtZWQoY29udGV4dCwgJy9zZXR0aW5ncycpLAogICAgICAgICAgKSwKICAgICAgICBdLAogICAgICApLAogICAgICBib2R5OiBSZWZyZXNoSW5kaWNhdG9yKAogICAgICAgIG9uUmVmcmVzaDogX2xvYWQsCiAgICAgICAgY2hpbGQ6IChfY29udGFjdHMuaXNFbXB0eSAmJiBfZ3JvdXBzLmlzRW1wdHkpCiAgICAgICAgICAgID8gTGlzdFZpZXcoCiAgICAgICAgICAgICAgICBjaGlsZHJlbjogWwogICAgICAgICAgICAgICAgICBTaXplZEJveCgKICAgICAgICAgICAgICAgICAgICBoZWlnaHQ6IE1lZGlhUXVlcnkub2YoY29udGV4dCkuc2l6ZS5oZWlnaHQgKiAwLjYsCiAgICAgICAgICAgICAgICAgICAgY2hpbGQ6IENlbnRlcigKICAgICAgICAgICAgICAgICAgICAgIGNoaWxkOiBDb2x1bW4oCiAgICAgICAgICAgICAgICAgICAgICAgIG1haW5BeGlzU2l6ZTogTWFpbkF4aXNTaXplLm1pbiwKICAgICAgICAgICAgICAgICAgICAgICAgY2hpbGRyZW46IFsKICAgICAgICAgICAgICAgICAgICAgICAgICBJY29uKAogICAgICAgICAgICAgICAgICAgICAgICAgICAgSWNvbnMuY2hhdF9idWJibGVfb3V0bGluZSwKICAgICAgICAgICAgICAgICAgICAgICAgICAgIHNpemU6IDY0LAogICAgICAgICAgICAgICAgICAgICAgICAgICAgY29sb3I6IFNoYWRvd1RoZW1lLm11dGVkT2YoY29udGV4dCksCiAgICAgICAgICAgICAgICAgICAgICAgICAgKSwKICAgICAgICAgICAgICAgICAgICAgICAgICBjb25zdCBTaXplZEJveChoZWlnaHQ6IDEyKSwKICAgICAgICAgICAgICAgICAgICAgICAgICBUZXh0KAogICAgICAgICAgICAgICAgICAgICAgICAgICAgQXBwTG9jYWxpemF0aW9ucy5vZihjb250ZXh0KS5ub0NvbnRhY3RzLAogICAgICAgICAgICAgICAgICAgICAgICAgICAgc3R5bGU6IFRleHRTdHlsZShjb2xvcjogU2hhZG93VGhlbWUubXV0ZWRPZihjb250ZXh0KSksCiAgICAgICAgICAgICAgICAgICAgICAgICAgKSwKICAgICAgICAgICAgICAgICAgICAgICAgXSwKICAgICAgICAgICAgICAgICAgICAgICksCiAgICAgICAgICAgICAgICAgICAgKSwKICAgICAgICAgICAgICAgICAgKSwKICAgICAgICAgICAgICAgIF0sCiAgICAgICAgICAgICAgKQogICAgICAgICAgICA6IExpc3RWaWV3KAogICAgICAgICAgICAgICAgY2hpbGRyZW46IFsKICAgICAgICAgICAgICAgICAgLi4uX2dyb3Vwcy5tYXAoCiAgICAgICAgICAgICAgICAgICAgKGcpID0+IF9DaGF0Um93KAogICAgICAgICAgICAgICAgICAgICAgdGl0bGU6IGcubmFtZSwKICAgICAgICAgICAgICAgICAgICAgIHN1YnRpdGxlOiAnR3JvdXAnLAogICAgICAgICAgICAgICAgICAgICAgaWNvbjogSWNvbnMuZ3JvdXAsCiAgICAgICAgICAgICAgICAgICAgICBjb2xvcjogU2hhZG93VGhlbWUuYXZhdGFyQ29sb3IoZy5uYW1lKSwKICAgICAgICAgICAgICAgICAgICAgIHRpbWU6IF90aW1lTGFiZWwoX2NvbnZGb3IoJ2dyb3VwXyR7Zy5pZH0nKT8ubGFzdE1lc3NhZ2VBdCksCiAgICAgICAgICAgICAgICAgICAgICB1bnJlYWQ6IF9jb252Rm9yKCdncm91cF8ke2cuaWR9Jy)?.dW5yZWFkQ291bnQgPz8gMCwKICAgICAgICAgICAgICAgICAgICAgIG9uVGFwOiAoKSA9PiBfb3Blbkdyb3VwKGcpLAogICAgICAgICAgICAgICAgICAgICksCiAgICAgICAgICAgICAgICAgICksCiAgICAgICAgICAgICAgICAgIC4uLl9jb250YWN0cy5tYXAoCiAgICAgICAgICAgICAgICAgICAgKGMpID0+IF9DaGF0Um93KAogICAgICAgICAgICAgICAgICAgICAgdGl0bGU6IGMuZGlzcGxheU5hbWUsCiAgICAgICAgICAgICAgICAgICAgICBzdWJ0aXRsZTogYy52ZXJpZmllZAogICAgICAgICAgICAgICAgICAgICAgICAgID8gQXBwTG9jYWxpemF0aW9ucy5vZihjb250ZXh0KS52ZXJpZmllZAogICAgICAgICAgICAgICAgICAgICAgICAgIDogQXBwTG9jYWxpemF0aW9ucy5vZihjb250ZXh0KS51bnZlcmlmaWVkLAogICAgICAgICAgICAgICAgICAgICAgY29sb3I6IFNoYWRvd1RoZW1lLmF2YXRhckNvbG9yKGMuZGlzcGxheU5hbWUpLAogICAgICAgICAgICAgICAgICAgICAgaWNvbjogYy52ZXJpZmllZCA/IG51bGwgOiBJY29ucy5wZXJzb24sCiAgICAgICAgICAgICAgICAgICAgICBpbml0aWFsczogYy5kaXNwbGF5TmFtZS5pc05vdEVtcHR5CiAgICAgICAgICAgICAgICAgICAgICAgICAgPyBjLmRpc3BsYXlOYW1lWzBdLnRvVXBwZXJDYXNlKCkKICAgICAgICAgICAgICAgICAgICAgICAgICA6ICc/JywKICAgICAgICAgICAgICAgICAgICAgIHRpbWU6IF90aW1lTGFiZWwoX2NvbnZGb3IoJ2NvbnZfJHtjLmlkfScpPy5sYXN0TWVzc2FnZUF0KSwKICAgICAgICAgICAgICAgICAgICAgIHVucmVhZDogX2NvbnZGb3IoJ2NvbnZfJHtjLmlkfScpPy51bnJlYWRDb3VudCB8fCAwLAogICAgICAgICAgICAgICAgICAgICAgb25UYXA6ICgpID0+IF9vcGVuQ2hhdChjKSwKICAgICAgICAgICAgICAgICAgICAgKSwKICAgICAgICAgICAgICAgICAgKSwnb25UYXA6IG9uVGFwLAogICAgICAgICAgICAgICAgICAgICksCiAgICAgICAgICAgICAgICAgICksCiAgICAgICAgICAgICAgICBdLAogICAgICAgICAgICAgICksCiAgICAgICAgICAgICksCiAgICApOwogIH0KfQoKY2xhc3MgX0NoYXRSb3cgZXh0ZW5kcyBTdGF0ZWxlc3NXaWRnZXQgewogIGNvbnN0IF9DaGF0Um93KHsKICAgIHJlcXVpcmVkIHRoaXMudGl0bGUsCiAgICByZXF1aXJlZCB0aGlzLnN1YnRpdGxlLAogICAgcmVxdWlyZWQgdGhpcy5jb2xvciwKICAgIHJlcXVpcmVkIHRoaXMub25UYXAsCiAgICB0aGlzLmljb24sCiAgICB0aGlzLmluaXRpYWxzLAogICAgdGhpcy50aW1lID0gJycsCiAgICB0aGlzLnVucmVhZCA9IDAsCiAgfSk7CgogIGZpbmFsIFN0cmluZyB0aXRsZTsKICBmaW5hbCBTdHJpbmcgc3VidGl0bGU7CiAgZmluYWwgQ29sb3IgY29sb3I7CiAgZmluYWwgVm9pZENhbGxiYWNrIG9uVGFwOwogIGZpbmFsIEljb25EYXRhPyBpY29uOwogIGZpbmFsIFN0cmluZz8gaW5pdGlhbHM7CiAgZmluYWwgU3RyaW5nIHRpbWU7CiAgZmluYWwgaW50IHVucmVhZDsKCiAgQG92ZXJyaWRlCiAgV2lkZ2V0IGJ1aWxkKEJ1aWxkQ29udGV4dCBjb250ZXh0KSB7CiAgICByZXR1cm4gTGlzdFRpbGUoCiAgICAgIGNvbnRlbnRQYWRkaW5nOiBjb25zdCBFZGdlSW5zZXRzLnN5bW1ldHJpYyhob3Jpem9udGFsOiAxNCwgdmVydGljYWw6IDQpLAogICAgICBsZWFkaW5nOiBDaXJjbGVBdmF0YXIoCiAgICAgICAgcmFkaXVzOiAyNiwKICAgICAgICBiYWNrZ3JvdW5kQ29sb3I6IGNvbG9yLAogICAgICAgIGNoaWxkOiBpY29uICE9IG51bGwKICAgICAgICAgICAgPyBJY29uKGljb24sIGNvbG9yOiBDb2xvcnMud2hpdGUpCiAgICAgICAgICAgIDogVGV4dCgKICAgICAgICAgICAgICAgIGluaXRpYWxzID8/ICc/JywKICAgICAgICAgICAgICAgIHN0eWxlOiBjb25zdCBUZXh0U3R5bGUoCiAgICAgICAgICAgICAgICAgIGNvbG9yOiBDb2xvcnMud2hpdGUsCiAgICAgICAgICAgICAgICAgIGZvbnRTaXplOiAxOSwKICAgICAgICAgICAgICAgICAgZm9udFdlaWdodDogRm9udFdlaWdodC53NjAwLAogICAgICAgICAgICAgICAgKSwKICAgICAgICAgICAgICApLAogICAgICApLAogICAgICB0aXRsZTogUm93KAogICAgICAgIGNoaWxkcmVuOiBbCiAgICAgICAgICBFeHBhbmRlZCgKICAgICAgICAgICAgY2hpbGQ6IFRleHQoCiAgICAgICAgICAgICAgdGl0bGUsCiAgICAgICAgICAgICAgbWF4TGluZXM6IDEsCiAgICAgICAgICAgICAgb3ZlcmZsb3c6IFRleHRPdmVyZmxvdy5lbGxpcHNpcywKICAgICAgICAgICAgICBzdHlsZTogY29uc3QgVGV4dFN0eWxlKGZvbnRTaXplOiAxNiwgZm9udFdlaWdodDogRm9udFdlaWdodC53NjAwKSwKICAgICAgICAgICAgKSwKICAgICAgICAgICksCiAgICAgICAgICBpZiAodGltZS5pc05vdEVtcHR5KQogICAgICAgICAgICBUZXh0KAogICAgICAgICAgICAgIHRpbWUsCiAgICAgICAgICAgICAgc3R5bGU6IFRleHRTdHlsZSgKICAgICAgICAgICAgICAgIGNvbG9yOiBTaGFkb3dUaGVtZS5tdXRlZE9mKGNvbnRleHQpLAogICAgICAgICAgICAgICAgZm9udFNpemU6IDEyLAogICAgICAgICAgICAgICksCiAgICAgICAgICAgICksCiAgICAgICAgXSwKICAgICAgKSwKICAgICAgc3VidGl0bGU6IFJvdygKICAgICAgICBjaGlsZHJlbjogWwogICAgICAgICAgRXhwYW5kZWQoCiAgICAgICAgICAgIGNoaWxkOiBUZXh0KAogICAgICAgICAgICAgIHN1YnRpdGxlLAogICAgICAgICAgICAgIG1heExpbmVzOiAxLAogICAgICAgICAgICAgIG92ZXJmbG93OiBUZXh0T3ZlcmZsb3cuZWxsaXBzaXMsCiAgICAgICAgICAgICAgc3R5bGU6IFRleHRTdHlsZShjb2xvcjogU2hhZG93VGhlbWUubXV0ZWRPZihjb250ZXh0KSwgZm9udFNpemU6IDE0KSwKICAgICAgICAgICAgKSwKICAgICAgICAgICksCiAgICAgICAgICBpZiAodW5yZWFkID4gMCkKICAgICAgICAgICAgQ29udGFpbmVyKAogICAgICAgICAgICAgIHBhZGRpbmc6IGNvbnN0IEVkZ2VJbnNldHMuc3ltbWV0cmljKGhvcml6b250YWw6IDYsIHZlcnRpY2FsOiAyKSwKICAgICAgICAgICAgICBkZWNvcmF0aW9uOiBCb3hEZWNvcmF0aW9uKAogICAgICAgICAgICAgICAgY29sb3I6IFNoYWRvd1RoZW1lLnB1cnBsZSwKICAgICAgICAgICAgICAgIGJvcmRlclJhZGl1czogQm9yZGVyUmFkaXVzLmNpcmN1bGFyKDEwKSwKICAgICAgICAgICAgICApLAogICAgICAgICAgICAgIGNoaWxkOiBUZXh0KAogICAgICAgICAgICAgICAgdW5yZWFkID4gOTkgPyAnOTkrJyA6ICckdW5yZWFkJywKICAgICAgICAgICAgICAgIHN0eWxlOiBjb25zdCBUZXh0U3R5bGUoCiAgICAgICAgICAgICAgICAgIGNvbG9yOiBDb2xvcnMud2hpdGUsCiAgICAgICAgICAgICAgICAgIGZvbnRTaXplOiAxMSwKICAgICAgICAgICAgICAgICAgZm9udFdlaWdodDogRm9udFdlaWdodC53NjAwLAogICAgICAgICAgICAgICAgKSwKICAgICAgICAgICAgICApLAogICAgICAgICAgICApLAogICAgICAgIF0sCiAgICAgICksCiAgICAgIG9uVGFwOiBvblRhcCwKICAgICk7CiAgfQp9Cg==
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../../models/contact.dart';
+import '../../models/conversation.dart';
+import '../../models/group.dart';
+import '../../services/chat_service.dart';
+import '../../services/contact_service.dart';
+import '../../services/group_service.dart';
+import '../../theme.dart';
+
+class ChatListScreen extends StatefulWidget {
+  const ChatListScreen({super.key});
+  @override
+  State<ChatListScreen> createState() => _ChatListScreenState();
+}
+
+class _ChatListScreenState extends State<ChatListScreen> {
+  List<Contact> _contacts = [];
+  List<Group> _groups = [];
+  List<Conversation> _conversations = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final contactService = context.read<ContactService>();
+    final groupService = context.read<GroupService>();
+    final chatService = context.read<ChatService>();
+    final c = await contactService.all();
+    final g = await groupService.groups();
+    final convs = await chatService.conversations();
+    if (!mounted) return;
+    setState(() {
+      _contacts = c;
+      _groups = g;
+      _conversations = convs;
+    });
+  }
+
+  Conversation? _convFor(String id) {
+    for (final c in _conversations) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  Future<void> _openChat(Contact contact) async {
+    final chat = context.read<ChatService>();
+    final convId = 'conv_${contact.id}';
+    final existing = await chat.getConversation(convId);
+    if (existing == null) {
+      await chat.upsertConversation(
+        Conversation(id: convId, contactId: contact.id),
+      );
+    }
+    if (!mounted) return;
+    Navigator.pushNamed(context, '/chat', arguments: {
+      'contact': contact,
+      'conversationId': convId,
+    });
+  }
+
+  Future<void> _openGroup(Group group) async {
+    final convId = 'group_${group.id}';
+    final chat = context.read<ChatService>();
+    final existing = await chat.getConversation(convId);
+    if (existing == null) {
+      await chat.upsertConversation(
+        Conversation(id: convId, groupId: group.id, isGroup: true),
+      );
+    }
+    if (!mounted) return;
+    Navigator.pushNamed(context, '/group-chat', arguments: {
+      'group': group,
+    });
+  }
+
+  String _timeLabel(DateTime? dt) {
+    if (dt == null) return '';
+    final now = DateTime.now();
+    if (dt.day == now.day &&
+        dt.month == now.month &&
+        dt.year == now.year) {
+      return '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+    }
+    return '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(AppLocalizations.of(context).chatListTitle),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.group_add_outlined),
+            tooltip: 'New group',
+            onPressed: () async {
+              final g = await Navigator.pushNamed(context, '/create-group');
+              if (g != null) _load();
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.qr_code_2),
+            tooltip: 'My QR',
+            onPressed: () => Navigator.pushNamed(context, '/qr-show'),
+          ),
+          IconButton(
+            icon: const Icon(Icons.qr_code_scanner),
+            tooltip: 'Scan QR',
+            onPressed: () => Navigator.pushNamed(context, '/qr-scan'),
+          ),
+          IconButton(
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: 'Settings',
+            onPressed: () => Navigator.pushNamed(context, '/settings'),
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: (_contacts.isEmpty && _groups.isEmpty)
+            ? ListView(
+                children: [
+                  SizedBox(
+                    height: MediaQuery.of(context).size.height * 0.6,
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.chat_bubble_outline,
+                            size: 64,
+                            color: ShadowTheme.mutedOf(context),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            AppLocalizations.of(context).noContacts,
+                            style: TextStyle(color: ShadowTheme.mutedOf(context)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : ListView(
+                children: [
+                  ..._groups.map(
+                    (g) {
+                      final conv = _convFor('group_${g.id}');
+                      return _ChatRow(
+                        title: g.name,
+                        subtitle: 'Group',
+                        icon: Icons.group,
+                        color: ShadowTheme.avatarColor(g.name),
+                        time: _timeLabel(conv?.lastMessageAt),
+                        unread: conv?.unreadCount ?? 0,
+                        onTap: () => _openGroup(g),
+                      );
+                    },
+                  ),
+                  ..._contacts.map(
+                    (c) {
+                      final conv = _convFor('conv_${c.id}');
+                      return _ChatRow(
+                        title: c.displayName,
+                        subtitle: c.verified
+                            ? AppLocalizations.of(context).verified
+                            : AppLocalizations.of(context).unverified,
+                        icon: c.verified ? null : Icons.person,
+                        color: ShadowTheme.avatarColor(c.displayName),
+                        initials: c.displayName.isNotEmpty
+                            ? c.displayName[0].toUpperCase()
+                            : '?',
+                        time: _timeLabel(conv?.lastMessageAt),
+                        unread: conv?.unreadCount ?? 0,
+                        onTap: () => _openChat(c),
+                      );
+                    },
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _ChatRow extends StatelessWidget {
+  const _ChatRow({
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    required this.onTap,
+    this.icon,
+    this.initials,
+    this.time = '',
+    this.unread = 0,
+  });
+
+  final String title;
+  final String subtitle;
+  final Color color;
+  final VoidCallback onTap;
+  final IconData? icon;
+  final String? initials;
+  final String time;
+  final int unread;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      leading: CircleAvatar(
+        radius: 26,
+        backgroundColor: color,
+        child: icon != null
+            ? Icon(icon, color: Colors.white)
+            : Text(
+                initials ?? '?',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+      ),
+      title: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+          ),
+          if (time.isNotEmpty)
+            Text(
+              time,
+              style: TextStyle(
+                color: ShadowTheme.mutedOf(context),
+                fontSize: 12,
+              ),
+            ),
+        ],
+      ),
+      subtitle: Row(
+        children: [
+          Expanded(
+            child: Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: ShadowTheme.mutedOf(context), fontSize: 14),
+            ),
+          ),
+          if (unread > 0)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: ShadowTheme.purple,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                unread > 99 ? '99+' : '$unread',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+        ],
+      ),
+      onTap: onTap,
+    );
+  }
+}
