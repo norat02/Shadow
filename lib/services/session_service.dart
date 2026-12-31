@@ -39,6 +39,7 @@ class SessionService {
   final Map<String, Contact> groupPeerContacts = {};
   final Map<String, String> groupPeerConversations = {};
   final Map<String, RTCSessionDescription> groupLocalDescriptions = {};
+  final Set<String> _flushingPending = {};
 
   final _incoming = StreamController<Message>.broadcast();
   Stream<Message> get incoming => _incoming.stream;
@@ -75,6 +76,9 @@ class SessionService {
       onMessage: _handleWireMessage,
       onStateChange: (s) {
         state = s;
+        if (s == P2PState.connectedDirect || s == P2PState.connectedRelay) {
+          unawaited(_flushPending('d:$conversationId', peer));
+        }
         onState(s);
       },
       onIceCandidate: onLocalIce,
@@ -551,7 +555,12 @@ class SessionService {
     final pm = PeerConnectionManager(
       config: const IceConfig(),
       onMessage: _handleWireMessage,
-      onStateChange: (s) => onState(s),
+      onStateChange: (s) {
+        if (s == P2PState.connectedDirect || s == P2PState.connectedRelay) {
+          unawaited(_flushPending('g:${contact.id}', groupPeers[contact.id]));
+        }
+        onState(s);
+      },
       onIceCandidate: onLocalIce,
       onLocalDescription: (desc) {
         groupLocalDescriptions[contact.id] = desc;
@@ -884,17 +893,47 @@ class SessionService {
   }
 
   void _broadcast(String conversationId, String wire) {
-    try {
-      if (peer != null && activeConversationId == conversationId) {
-        peer!.sendText(wire);
+    if (!conversationId.startsWith('group_')) {
+      final target = 'd:$conversationId';
+      final pm = activeConversationId == conversationId ? peer : null;
+      if (pm != null && pm.isOpen) {
+        try {
+          pm.sendText(wire);
+        } catch (_) {}
+      } else {
+        unawaited(chat.queuePendingUpdate(target, wire));
       }
-    } catch (_) {}
+    }
     for (final entry in groupPeers.entries) {
-      if (groupPeerConversations[entry.key] == conversationId) {
+      if (groupPeerConversations[entry.key] != conversationId) continue;
+      if (entry.value.isOpen) {
         try {
           entry.value.sendText(wire);
         } catch (_) {}
+      } else {
+        unawaited(chat.queuePendingUpdate('g:${entry.key}', wire));
       }
+    }
+  }
+
+  /// Re-sends locally queued frames after a peer reconnects, then removes them.
+  Future<void> _flushPending(String target, PeerConnectionManager? pm) async {
+    if (pm == null || !pm.isOpen) return;
+    if (!_flushingPending.add(target)) return;
+    try {
+      final rows = await chat.pendingUpdatesFor(target);
+      for (final row in rows) {
+        if (!pm.isOpen) break;
+        final wire = row['wire'] as String?;
+        final id = row['id'] as int?;
+        if (wire == null || id == null) continue;
+        try {
+          pm.sendText(wire);
+          await chat.deletePendingUpdate(id);
+        } catch (_) {}
+      }
+    } finally {
+      _flushingPending.remove(target);
     }
   }
 
