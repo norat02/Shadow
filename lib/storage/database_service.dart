@@ -32,7 +32,7 @@ class DatabaseService {
       return factory.openDatabase(
         path,
         options: OpenDatabaseOptions(
-          version: 6,
+          version: 7,
           onCreate: (db, v) async => _createSchema(db),
           onUpgrade: (db, oldV, newV) async {
             if (oldV < 2) await _createSchema(db);
@@ -40,6 +40,7 @@ class DatabaseService {
             if (oldV < 4) await _migrateToV4(db);
             if (oldV < 5) await _migrateToV5(db);
             if (oldV < 6) await _migrateToV6(db);
+            if (oldV < 7) await _migrateToV7(db);
           },
         ),
       );
@@ -54,7 +55,7 @@ class DatabaseService {
     final database = await sqlcipher.openDatabase(
       path,
       password: pw,
-      version: 6,
+      version: 7,
       onCreate: (db, v) async {
         await _createSchema(db);
       },
@@ -64,6 +65,7 @@ class DatabaseService {
         if (oldV < 4) await _migrateToV4(db);
         if (oldV < 5) await _migrateToV5(db);
         if (oldV < 6) await _migrateToV6(db);
+        if (oldV < 7) await _migrateToV7(db);
       },
     );
     return database;
@@ -139,6 +141,19 @@ class DatabaseService {
     } catch (_) {}
   }
 
+  Future<void> _migrateToV7(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS pending_updates (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        target TEXT NOT NULL,
+        wire TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_pending_target ON pending_updates(target)');
+  }
+
   Future<void> _createSchema(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS conversations (
@@ -206,6 +221,16 @@ class DatabaseService {
         verified INTEGER DEFAULT 0
       )
     ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS pending_updates (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        target TEXT NOT NULL,
+        wire TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_pending_target ON pending_updates(target)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_msg_conv ON messages(conversation_id)');
   }
 
