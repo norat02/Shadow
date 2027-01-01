@@ -24,6 +24,10 @@
 	<string>$(PRODUCT_COPYRIGHT)</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Camera is used for QR code scanning and video calls.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Microphone is used for voice and video calls.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>
